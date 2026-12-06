@@ -156,3 +156,23 @@ describe('economy HTTP API', () => {
     assert.equal(early.status, 403);
   });
 });
+
+describe('Prompt 4 economy additions', () => {
+  it('numbers verified discoveries and lists the seller’s own listings', async () => {
+    const { call, economy } = await start();
+    const now = h!.clock.now();
+    const seller = trader(economy, now);
+    const third = economy.discoveries(seller.accountId).length;
+    assert.equal(third, 3);
+    const item = economy.inventory(seller.accountId)[0]!;
+    assert.deepEqual((await call('GET', '/v1/market/mine', { token: seller.token })).body, [] as unknown as Record<string, unknown>);
+    const listed = await call('POST', '/v1/market/listings', { token: seller.token, key: key(), body: { collectibleId: item.id, price: 250 } });
+    assert.equal(listed.status, 200);
+    const mine = (await call('GET', '/v1/market/mine', { token: seller.token })).body as unknown as { id: string; collectibleId: string; seller: unknown }[];
+    assert.equal(mine.length, 1);
+    assert.equal(mine[0]!.collectibleId, item.id);
+    assert.equal(mine[0]!.seller, null);
+    assert.ok(!JSON.stringify(mine).includes(seller.accountId));
+    assert.equal((await call('GET', '/v1/market/mine')).status, 401);
+  });
+});

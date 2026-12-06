@@ -456,7 +456,9 @@ export class EconomyStore {
         }
       }
       this.audit(accountId, 'discovery.claim', id, { vehicleId, first, reward }, now);
-      return { discoveryId: id, vehicleId, first, rewardVc: reward, xp: Math.round(xp), balance, collectible };
+      // The player's nth verified discovery, shown on the reveal and on share cards.
+      const number = (this.db.prepare('SELECT COUNT(*) AS n FROM discoveries WHERE account_id = ?').get(accountId) as { n: number }).n;
+      return { discoveryId: id, vehicleId, first, rewardVc: reward, xp: Math.round(xp), balance, collectible, number };
     });
   }
 
@@ -610,6 +612,41 @@ export class EconomyStore {
     if (!e.eligible) throw new EconomyError(403, e.reason!);
   }
 
+  /** The seller's own active listings, so the app can show what is for sale and offer to cancel it. */
+  myListings(accountId: string): (Listing & { serial: number; colour: string; origin: Collectible['origin'] })[] {
+    const rows = this.db
+      .prepare(
+        `SELECT l.id, l.collectible_id, l.vehicle_id, l.rarity, l.price, l.status, l.created_at, c.serial, c.colour, c.origin
+         FROM listings l JOIN collectibles c ON c.id = l.collectible_id
+         WHERE l.seller_id = ? AND l.status = 'active' ORDER BY l.created_at DESC`,
+      )
+      .all(accountId) as {
+      id: string;
+      collectible_id: string;
+      vehicle_id: string;
+      rarity: Rarity;
+      price: number;
+      status: Listing['status'];
+      created_at: number;
+      serial: number;
+      colour: string;
+      origin: Collectible['origin'];
+    }[];
+    return rows.map((r) => ({
+      id: r.id,
+      collectibleId: r.collectible_id,
+      vehicleId: r.vehicle_id,
+      rarity: r.rarity,
+      price: r.price,
+      status: r.status,
+      seller: null,
+      createdAt: r.created_at,
+      serial: r.serial,
+      colour: r.colour,
+      origin: r.origin,
+    }));
+  }
+
   createListing(accountId: string, collectibleId: string, price: number, key: string, now: number) {
     return this.idempotent(accountId, key, `list:${collectibleId}`, now, () => {
       this.requireTrader(accountId, now);
@@ -692,7 +729,7 @@ export class EconomyStore {
   searchListings(
     viewer: string | null,
     q: { make?: string; vehicleId?: string; rarity?: Rarity; sort?: 'price_asc' | 'price_desc' | 'newest'; limit?: number; offset?: number },
-  ): Listing[] {
+  ): (Listing & { serial: number; colour: string; edition: string; origin: Collectible['origin'] })[] {
     const where = ["l.status = 'active'"];
     const args: (string | number)[] = [];
     if (q.vehicleId) {
@@ -717,8 +754,9 @@ export class EconomyStore {
     const rows = this.db
       .prepare(
         `SELECT l.id, l.collectible_id, l.vehicle_id, l.rarity, l.price, l.status, l.created_at, l.seller_id,
-           CASE WHEN a.public_profile = 1 THEN a.handle ELSE NULL END AS seller_handle
-         FROM listings l JOIN accounts a ON a.id = l.seller_id
+           CASE WHEN a.public_profile = 1 THEN a.handle ELSE NULL END AS seller_handle,
+           c.serial, c.colour, c.edition, c.origin
+         FROM listings l JOIN accounts a ON a.id = l.seller_id JOIN collectibles c ON c.id = l.collectible_id
          WHERE ${where.join(' AND ')} ORDER BY ${order}, l.id LIMIT ? OFFSET ?`,
       )
       .all(...args, Math.min(50, Math.max(1, q.limit ?? 20)), Math.max(0, q.offset ?? 0)) as {
@@ -731,6 +769,10 @@ export class EconomyStore {
       created_at: number;
       seller_id: string;
       seller_handle: string | null;
+      serial: number;
+      colour: string;
+      edition: string;
+      origin: Collectible['origin'];
     }[];
     return rows.map((r) => ({
       id: r.id,
@@ -741,6 +783,10 @@ export class EconomyStore {
       status: r.status,
       seller: r.seller_handle,
       createdAt: r.created_at,
+      serial: r.serial,
+      colour: r.colour,
+      edition: r.edition,
+      origin: r.origin,
     }));
   }
 

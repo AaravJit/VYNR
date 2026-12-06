@@ -10,6 +10,7 @@ import { loadCatalog } from './economy/catalog.ts';
 import { createEconomyRoutes } from './economy/routes.ts';
 import type { EconomyStore } from './economy/store.ts';
 import { clientIp, readBody, send } from './http.ts';
+import { isOperator, Metrics } from './ops.ts';
 import { QuotaStore } from './store.ts';
 import { INSTALL_ID_PATTERN, parseRecognizeRequest, RequestError, type ValidImage } from './validation.ts';
 
@@ -41,6 +42,7 @@ export function createApp(deps: AppDeps) {
   const clock = deps.clock ?? systemClock;
   const log = deps.log ?? ((line: string) => console.log(line));
   const store = deps.store ?? new QuotaStore(config.stateFile);
+  const metrics = new Metrics(clock.now());
 
   const economy = deps.economy
     ? createEconomyRoutes({
@@ -75,6 +77,7 @@ export function createApp(deps: AppDeps) {
   async function callProvider(image: ValidImage, res: ServerResponse): Promise<Identification> {
     const reservation = store.reserve(clock.now(), provider.worstCaseMicros, limits);
     if (!reservation.ok) {
+      metrics.recordBudgetRefusal();
       log(`WARN recognition ceiling reached (${reservation.reason})`);
       throw new RequestError(503, 'daily_budget_exhausted', reservation.reason);
     }
@@ -85,13 +88,16 @@ export function createApp(deps: AppDeps) {
     };
     res.on('close', onClose);
     let actual = 0;
+    const started = clock.now();
     try {
       const result = await provider.identify(image, controller.signal);
       actual = result.calls.reduce((a, c) => a + c.costMicros, 0);
+      metrics.recordModelAnswer(clock.now() - started, result.calls, result.response.vehicleDetected);
       return result;
     } catch (err) {
       if (err instanceof UpstreamError) {
         actual = err.costMicros;
+        metrics.recordUpstreamError(err.costMicros);
         if (controller.signal.aborted && err.kind === 'unavailable') throw new RequestError(504, 'upstream_failed', 'timeout');
       }
       throw err;
@@ -128,6 +134,7 @@ export function createApp(deps: AppDeps) {
     ] as const) {
       const retryAfter = store.hit(key, limit, windowMs, now);
       if (retryAfter > 0) {
+        metrics.recordRateLimited();
         send(res, 429, { error: 'rate_limited' }, { 'Retry-After': String(retryAfter) });
         return 429;
       }
@@ -157,6 +164,7 @@ export function createApp(deps: AppDeps) {
     const withRecord = (r: RecognitionResponse) =>
       account && r.vehicleDetected && r.candidates.length > 0 ? { ...r, recognitionId: deps.economy!.recordRecognition(account, r.candidates, clock.now()) } : r;
     if (cached) {
+      metrics.recordCacheHit();
       send(res, 200, withRecord(JSON.parse(cached) as RecognitionResponse), { 'X-Recognition-Cache': 'hit' });
       return 200;
     }
@@ -194,14 +202,61 @@ export function createApp(deps: AppDeps) {
     }
   }
 
+  function ready(): number {
+    try {
+      store.usage(clock.now());
+      if (deps.economy && deps.economy.checkInvariants().length > 0) return 503;
+      return 200;
+    } catch {
+      return 503;
+    }
+  }
+
+  /** Operator view: spend against the ceilings, recognition latency and escalation, economy integrity. No player data. */
+  function opsStatus() {
+    const now = clock.now();
+    const usage = store.usage(now);
+    return {
+      time: new Date(now).toISOString(),
+      uptimeSeconds: Math.round((now - metrics.startedAt) / 1000),
+      provider: provider.id,
+      spend: {
+        day: usage.day,
+        requests: usage.requests,
+        spentUsd: usage.spentMicros / 1e6,
+        reservedUsd: usage.reservedMicros / 1e6,
+        monthSpentUsd: usage.monthSpentMicros / 1e6,
+        dailyLimitUsd: config.dailySpendUsd,
+        monthlyLimitUsd: config.monthlySpendUsd,
+        dailyRequestBudget: config.globalDailyBudget,
+      },
+      recognition: metrics.snapshot(),
+      economy: deps.economy ? { invariantProblems: deps.economy.checkInvariants(), totals: deps.economy.totals() } : null,
+      features: [...config.features],
+    };
+  }
+
   async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const started = clock.now();
     const path = (req.url ?? '/').split('?')[0];
     let status = 500;
     try {
       if (req.method === 'GET' && path === '/health') {
+        // Liveness: the process is up. No dependency checks, so a load balancer never restarts a busy server.
         send(res, 200, { ok: true, provider: provider.id });
         status = 200;
+      } else if (req.method === 'GET' && path === '/health/ready') {
+        // Readiness: both databases answer and the economy invariants hold.
+        status = ready();
+        send(res, status, { ok: status === 200 });
+      } else if (path === '/v1/ops/status') {
+        if (req.method !== 'GET' || !isOperator(req, config.opsToken)) {
+          send(res, 404, { error: 'not_found' });
+          status = 404;
+        } else {
+          send(res, 200, opsStatus());
+          status = 200;
+        }
       } else if (path === '/v1/recognize') {
         if (req.method !== 'POST') {
           send(res, 405, { error: 'method_not_allowed' }, { Allow: 'POST' });
@@ -227,5 +282,5 @@ export function createApp(deps: AppDeps) {
     log(`${req.method} ${path} ${status} ${clock.now() - started}ms`);
   }
 
-  return { handle, sweep, store };
+  return { handle, sweep, store, metrics };
 }

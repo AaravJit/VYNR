@@ -11,7 +11,11 @@ export interface RemoteProviderOptions {
   installId: string;
   timeoutMs?: number;
   fetchImpl?: typeof fetch;
+  /** Collector account token, when one exists. With it the server returns a `recognitionId`. */
+  authToken?: () => string | null;
 }
+
+const RECOGNITION_ID = /^rec_[A-Za-z0-9_-]{8,40}$/;
 
 /**
  * Calls the VYNR recognition backend. The backend holds the AI provider
@@ -26,7 +30,7 @@ export class RemoteRecognitionProvider implements RecognitionProvider {
 
   async recognize(image: PreparedImage | null, signal?: AbortSignal): Promise<RecognitionResult> {
     if (!image) throw new RecognitionError('invalid_request', 'A photo is required.');
-    const { endpoint, installId, timeoutMs = 25000, fetchImpl = fetch } = this.options;
+    const { endpoint, installId, timeoutMs = 25000, fetchImpl = fetch, authToken } = this.options;
     if (signal?.aborted) throw new RecognitionError('network', 'Recognition was cancelled.');
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -42,9 +46,14 @@ export class RemoteRecognitionProvider implements RecognitionProvider {
     try {
       let res: Response;
       try {
+        const token = authToken?.() ?? null;
         res = await fetchImpl(`${endpoint.replace(/\/+$/, '')}/v1/recognize`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Install-Id': installId },
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Install-Id': installId,
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
           body: JSON.stringify({ image: image.base64, width: image.width, height: image.height }),
           signal: controller.signal,
         });
@@ -73,7 +82,10 @@ export class RemoteRecognitionProvider implements RecognitionProvider {
       }
       const parsed = parseRecognitionResponse(json);
       if (!parsed) throw new RecognitionError('invalid_response', 'Response failed validation.');
-      return { ...parsed, provider: this.id, simulated: false };
+      // The candidate validator drops unknown fields by design; the recognition id is read separately and strictly.
+      const rawId = (json as { recognitionId?: unknown }).recognitionId;
+      const recognitionId = typeof rawId === 'string' && RECOGNITION_ID.test(rawId) && parsed.vehicleDetected ? rawId : null;
+      return { ...parsed, provider: this.id, simulated: false, recognitionId };
     } finally {
       clearTimeout(timer);
       signal?.removeEventListener('abort', onAbort);

@@ -8,6 +8,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
 import { loadConfig } from '../src/config.ts';
+import { loadCatalog } from '../src/economy/catalog.ts';
 import { AnthropicVisionProvider } from '../src/providers/anthropic.ts';
 import { DEFAULT_ESCALATION, TieredVisionProvider } from '../src/providers/tiered.ts';
 import type { VisionProvider } from '../src/providers/types.ts';
@@ -22,8 +23,14 @@ export interface BenchItem {
   model: string;
   /** Catalog generation, or null when the label is model-level only. */
   generation: string | null;
-  /** e.g. "modified", "night", "rear", "partial", "rebadge", "rare". */
+  /** e.g. "modified", "night", "rear", "partial", "rebadge", "rare", "multiple". */
   tags?: string[];
+  /**
+   * What a correct answer is. "vehicle" (default): this catalog car.
+   * "no_vehicle": a photo with no car in it (false-positive check; make/model are ignored).
+   * "unknown_vehicle": a real car that is not in the VYNR catalog; it must not be forced into a catalog entry.
+   */
+  expect?: 'vehicle' | 'no_vehicle' | 'unknown_vehicle';
   /** Where the photo came from and its licence (you need the right to send it to a third-party API). */
   source: string;
   license: string;
@@ -32,6 +39,9 @@ export interface BenchItem {
 export interface BenchResult {
   file: string;
   tags: string[];
+  expect: 'vehicle' | 'no_vehicle' | 'unknown_vehicle';
+  /** For "unknown_vehicle": whether the top answer was (wrongly) a catalog make and model. */
+  forcedIntoCatalog?: boolean;
   expected: { make: string; model: string; generation: string | null };
   detected: boolean;
   top: { make: string; model: string; generation: string | null; confidence: number } | null;
@@ -51,10 +61,107 @@ export function band(c: number): 'high' | 'medium' | 'low' {
   return c >= 0.8 ? 'high' : c >= 0.5 ? 'medium' : 'low';
 }
 
+/** Threshold the app uses to show a result as identified (src/scanner/livePolicy.ts RESULT_THRESHOLDS.identified). */
+export const IDENTIFIED_CONFIDENCE = 0.7;
+
+export interface BenchMetrics {
+  photos: number;
+  errors: number;
+  vehiclePhotos: number;
+  manufacturerAccuracy: number | null;
+  modelAccuracy: number | null;
+  modelInTop3: number | null;
+  generationLabelled: number;
+  generationAccuracy: number | null;
+  /** Share of no-vehicle photos where a vehicle was reported. */
+  falsePositiveRate: number | null;
+  noVehiclePhotos: number;
+  /** Share of not-in-catalog cars that were NOT forced into a catalog make and model. */
+  unknownHandledRate: number | null;
+  unknownPhotos: number;
+  modifiedAccuracy: number | null;
+  modifiedPhotos: number;
+  nightAccuracy: number | null;
+  nightPhotos: number;
+  /** Wrong answers shown as identified (confidence at or above the app threshold). */
+  confidentErrorRate: number | null;
+  latencyP50Ms: number | null;
+  latencyP95Ms: number | null;
+  escalationRate: number | null;
+  totalCostUsd: number;
+  /** Total spend divided by correct identifications the app would show as identified. */
+  costPerSuccessfulDiscoveryUsd: number | null;
+}
+
+/** Aggregates results into the metrics tracked in docs/BENCHMARK.md. Never estimates: a metric with no photos is null. */
+export function computeMetrics(results: BenchResult[]): BenchMetrics {
+  const ratio = (k: number, d: number) => (d ? k / d : null);
+  const ok = results.filter((r) => !r.error);
+  const cars = ok.filter((r) => r.expect === 'vehicle');
+  const negatives = ok.filter((r) => r.expect === 'no_vehicle');
+  const unknown = ok.filter((r) => r.expect === 'unknown_vehicle');
+  const gen = cars.filter((r) => r.generationOk !== null);
+  const tagged = (t: string) => cars.filter((r) => r.tags.includes(t));
+  const lat = ok.map((r) => r.latencyMs).sort((a, b) => a - b);
+  const q = (p: number) => (lat.length ? lat[Math.min(lat.length - 1, Math.floor(p * lat.length))]! : null);
+  const cost = results.reduce((s, r) => s + r.costMicros, 0) / 1e6;
+  const shownIdentified = ok.filter((r) => r.top && r.top.confidence >= IDENTIFIED_CONFIDENCE);
+  const successes = cars.filter((r) => r.modelOk && r.top && r.top.confidence >= IDENTIFIED_CONFIDENCE).length;
+  const confidentWrong = shownIdentified.filter((r) => r.expect !== 'vehicle' || !r.modelOk).length;
+  return {
+    photos: results.length,
+    errors: results.length - ok.length,
+    vehiclePhotos: cars.length,
+    manufacturerAccuracy: ratio(cars.filter((r) => r.makeOk).length, cars.length),
+    modelAccuracy: ratio(cars.filter((r) => r.modelOk).length, cars.length),
+    modelInTop3: ratio(cars.filter((r) => r.modelInTop3).length, cars.length),
+    generationLabelled: gen.length,
+    generationAccuracy: ratio(gen.filter((r) => r.generationOk).length, gen.length),
+    falsePositiveRate: ratio(negatives.filter((r) => r.detected).length, negatives.length),
+    noVehiclePhotos: negatives.length,
+    unknownHandledRate: ratio(unknown.filter((r) => !r.forcedIntoCatalog).length, unknown.length),
+    unknownPhotos: unknown.length,
+    modifiedAccuracy: ratio(tagged('modified').filter((r) => r.modelOk).length, tagged('modified').length),
+    modifiedPhotos: tagged('modified').length,
+    nightAccuracy: ratio(tagged('night').filter((r) => r.modelOk).length, tagged('night').length),
+    nightPhotos: tagged('night').length,
+    confidentErrorRate: ratio(confidentWrong, shownIdentified.length),
+    latencyP50Ms: q(0.5),
+    latencyP95Ms: q(0.95),
+    escalationRate: ratio(ok.filter((r) => r.calls > 1).length, ok.length),
+    totalCostUsd: cost,
+    costPerSuccessfulDiscoveryUsd: successes ? cost / successes : null,
+  };
+}
+
 export function summarise(results: BenchResult[]): string {
+  const m = computeMetrics(results);
+  const p = (v: number | null, n?: number) => (v === null ? 'n/a' : `${(100 * v).toFixed(1)}%${n !== undefined ? ` (${n})` : ''}`);
+  const headline = [
+    `| Metric | Result |`,
+    `| --- | --- |`,
+    `| Photos | ${m.photos} (${m.errors} errors) |`,
+    `| Manufacturer accuracy | ${p(m.manufacturerAccuracy, m.vehiclePhotos)} |`,
+    `| Model accuracy | ${p(m.modelAccuracy, m.vehiclePhotos)} |`,
+    `| Generation accuracy | ${p(m.generationAccuracy, m.generationLabelled)} |`,
+    `| False-positive rate (no-vehicle photos) | ${p(m.falsePositiveRate, m.noVehiclePhotos)} |`,
+    `| Unknown vehicles not forced into the catalog | ${p(m.unknownHandledRate, m.unknownPhotos)} |`,
+    `| Modified vehicles (model accuracy) | ${p(m.modifiedAccuracy, m.modifiedPhotos)} |`,
+    `| Night (model accuracy) | ${p(m.nightAccuracy, m.nightPhotos)} |`,
+    `| Wrong answers shown as identified | ${p(m.confidentErrorRate)} |`,
+    `| Escalation frequency | ${p(m.escalationRate)} |`,
+    `| Cost per successful discovery | ${m.costPerSuccessfulDiscoveryUsd === null ? 'n/a' : `$${m.costPerSuccessfulDiscoveryUsd.toFixed(4)}`} |`,
+    '',
+    '## Detail',
+    '',
+  ];
+  return headline.join('\n') + summariseDetail(results);
+}
+
+function summariseDetail(results: BenchResult[]): string {
   const n = results.length;
   const pct = (k: number, d: number) => (d ? `${((100 * k) / d).toFixed(1)}%` : 'n/a');
-  const ok = results.filter((r) => !r.error);
+  const ok = results.filter((r) => !r.error && r.expect === 'vehicle');
   const genLabelled = ok.filter((r) => r.generationOk !== null);
   const lat = ok.map((r) => r.latencyMs).sort((a, b) => a - b);
   const q = (p: number) => (lat.length ? lat[Math.min(lat.length - 1, Math.floor(p * lat.length))] : 0);
@@ -100,8 +207,15 @@ export function summarise(results: BenchResult[]): string {
   return lines.join('\n');
 }
 
-export async function runOne(provider: VisionProvider, item: BenchItem, base: string, maxEdge: number): Promise<BenchResult> {
+export async function runOne(
+  provider: VisionProvider,
+  item: BenchItem,
+  base: string,
+  maxEdge: number,
+  inCatalog: (make: string, model: string) => boolean = () => false,
+): Promise<BenchResult> {
   const expected = { make: item.make, model: item.model, generation: item.generation };
+  const expect = item.expect ?? 'vehicle';
   const started = Date.now();
   const empty = { detected: false, top: null, makeOk: false, modelOk: false, modelInTop3: false, generationOk: null };
   try {
@@ -116,6 +230,8 @@ export async function runOne(provider: VisionProvider, item: BenchItem, base: st
     return {
       file: item.file,
       tags: item.tags ?? [],
+      expect,
+      ...(expect === 'unknown_vehicle' ? { forcedIntoCatalog: !!top && response.vehicleDetected && inCatalog(top.make, top.model) } : {}),
       expected,
       detected: response.vehicleDetected,
       top,
@@ -130,7 +246,7 @@ export async function runOne(provider: VisionProvider, item: BenchItem, base: st
     };
   } catch (e) {
     const costMicros = (e as { costMicros?: number }).costMicros ?? 0;
-    return { file: item.file, tags: item.tags ?? [], expected, ...empty, latencyMs: Date.now() - started, costMicros, calls: 0, error: String(e) };
+    return { file: item.file, tags: item.tags ?? [], expect, expected, ...empty, latencyMs: Date.now() - started, costMicros, calls: 0, error: String(e) };
   }
 }
 
@@ -150,14 +266,22 @@ async function main() {
     : null;
   const provider = new TieredVisionProvider(fast, careful, { ...DEFAULT_ESCALATION, minConfidence: config.escalateBelow });
   const base = dirname(resolve(manifestPath));
+  const catalog = loadCatalog();
+  const known = new Set(
+    catalog.vehicles.map((v) => `${norm(catalog.manufacturer(v.manufacturerId)?.name)}|${norm(v.model)}`),
+  );
+  const inCatalog = (make: string, model: string) => known.has(`${norm(make)}|${norm(model)}`);
   const results: BenchResult[] = [];
   for (const item of items) {
     // Sequential on purpose: realistic latency and no burst against rate limits.
-    const r = await runOne(provider, item, base, config.maxImageEdge);
+    const r = await runOne(provider, item, base, config.maxImageEdge, inCatalog);
     results.push(r);
     process.stderr.write(`${r.modelOk ? '✓' : r.error ? '!' : '✗'} ${item.file}\n`);
   }
-  if (out) writeFileSync(out, JSON.stringify({ model: config.model, escalation: config.escalationModel, results }, null, 2));
+  if (out) {
+    const record = { ranAt: new Date().toISOString(), model: config.model, escalation: config.escalationModel, metrics: computeMetrics(results), results };
+    writeFileSync(out, JSON.stringify(record, null, 2));
+  }
   console.log(`# Benchmark: ${config.model}${config.escalationModel ? ` → ${config.escalationModel}` : ''}\n`);
   console.log(summarise(results));
 }

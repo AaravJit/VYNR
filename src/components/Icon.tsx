@@ -23,7 +23,14 @@ export type IconName =
   | 'download'
   | 'trash'
   | 'flip'
-  | 'flash';
+  | 'flash'
+  | 'share'
+  | 'wallet'
+  | 'crate'
+  | 'market'
+  | 'star'
+  | 'heart'
+  | 'eye';
 
 interface Props {
   name: IconName;
@@ -69,6 +76,38 @@ export function Icon({ name, size = 22, color = colors.text, strokeWidth = 1.75 
         </>
       )}
       {name === 'close' && <Path d="M6 6l12 12M18 6 6 18" {...p} />}
+      {name === 'share' && (
+        <>
+          <Path d="M12 15V4.5M8 8l4-4 4 4" {...p} />
+          <Path d="M6.5 11.5H5.5v8h13v-8h-1" {...p} />
+        </>
+      )}
+      {name === 'wallet' && (
+        <>
+          <Rect x={3.5} y={6.5} width={17} height={12} rx={2.5} {...p} />
+          <Path d="M15.5 12.5h2M3.5 9.5h17" {...p} />
+        </>
+      )}
+      {name === 'crate' && (
+        <>
+          <Path d="M4 8.5 12 4.5l8 4v8l-8 4-8-4v-8Z" {...p} />
+          <Path d="M4 8.5l8 4 8-4M12 12.5v8" {...p} />
+        </>
+      )}
+      {name === 'market' && (
+        <>
+          <Path d="M4.5 9.5 6 5h12l1.5 4.5" {...p} />
+          <Path d="M4.5 9.5h15v1a2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0v-1ZM6 13v6.5h12V13" {...p} />
+        </>
+      )}
+      {name === 'star' && <Path d="m12 4 2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6L12 4Z" {...p} />}
+      {name === 'heart' && <Path d="M12 19.5s-7-4.3-7-9.2A3.8 3.8 0 0 1 12 8a3.8 3.8 0 0 1 7 2.3c0 4.9-7 9.2-7 9.2Z" {...p} />}
+      {name === 'eye' && (
+        <>
+          <Path d="M3 12s3.3-6 9-6 9 6 9 6-3.3 6-9 6-9-6-9-6Z" {...p} />
+          <Circle cx={12} cy={12} r={2.5} {...p} />
+        </>
+      )}
       {name === 'chevron-right' && <Path d="m10 6 6 6-6 6" {...p} />}
       {name === 'chevron-left' && <Path d="m14 6-6 6 6 6" {...p} />}
       {name === 'search' && (

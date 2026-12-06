@@ -8,6 +8,7 @@ import { VehicleRow } from '@/components/game';
 import { Icon } from '@/components/Icon';
 import { Chip, EmptyState, Button, ProgressBar, Txt } from '@/components/ui';
 import { CATEGORIES, COUNTRIES, RARITIES, type CatalogVehicle, type CountryCode, type Rarity, type VehicleCategory } from '@/domain/types';
+import { useFeature } from '@/economy/hooks';
 import { useAppState } from '@/state/AppProvider';
 import { colors, radius, rarityColors, space } from '@/theme/tokens';
 
@@ -43,6 +44,7 @@ export default function Garage() {
     setCategory(validCategory(params.category));
   }
   const [sort, setSort] = useState<Sort>('recent');
+  const economyOn = useFeature('economy');
   const [showLocked, setShowLocked] = useState(false);
 
   const byVehicle = useMemo(() => {
@@ -92,7 +94,10 @@ export default function Garage() {
 
   const header = (
     <View style={{ gap: space.md, paddingBottom: space.sm }}>
-      <Txt variant="h1">Garage</Txt>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Txt variant="h1">Garage</Txt>
+        {economyOn && <Button label="Collection" icon="wallet" compact variant="secondary" onPress={() => router.push('/economy')} />}
+      </View>
       <View style={styles.statsRow}>
         <View style={{ flex: 1, gap: 6 }}>
           <Txt variant="label" upper>

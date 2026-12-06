@@ -1,10 +1,11 @@
 import * as Crypto from 'expo-crypto';
 import * as Haptics from 'expo-haptics';
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { Platform } from 'react-native';
+import { AppState as RNAppState, Platform } from 'react-native';
 
 import { catalog } from '@/catalog';
 import { ExpoSqlDriver } from '@/db/expoDriver';
+import { economy } from '@/economy/runtime';
 import { GAME_CONFIG } from '@/domain/config';
 import { appRecognitionConfig, type RecognitionConfig } from '@/recognition/config';
 import { MockRecognitionProvider } from '@/recognition/mockProvider';
@@ -33,6 +34,17 @@ export function AppProvider({ children, store: injected }: { children: ReactNode
   useEffect(() => {
     void store.init();
   }, [store]);
+  useEffect(() => {
+    // The collector account is created up front (anonymous, no personal data) so the first
+    // cloud answer can already carry a recognitionId. Failure only means no server rewards yet.
+    void economy.start().then(() => {
+      if (economy.has('economy')) economy.account.ensure().catch(() => undefined);
+    });
+    const sub = RNAppState.addEventListener('change', (s) => {
+      if (s === 'active' && economy.has('economy')) void economy.claims.flush();
+    });
+    return () => sub.remove();
+  }, []);
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;
 }
 
@@ -96,7 +108,11 @@ export async function getRecognitionProvider(playerId: string): Promise<Recognit
   cachedProvider =
     cfg.mode === 'mock'
       ? new MockRecognitionProvider(catalog)
-      : new RemoteRecognitionProvider({ endpoint: cfg.endpoint!, installId: await rateLimitId(playerId) });
+      : new RemoteRecognitionProvider({
+          endpoint: cfg.endpoint!,
+          installId: await rateLimitId(playerId),
+          authToken: () => (economy.has('economy') ? economy.account.getToken() : null),
+        });
   cachedFor = key;
   return cachedProvider;
 }

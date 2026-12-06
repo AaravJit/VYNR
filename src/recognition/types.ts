@@ -25,6 +25,12 @@ export interface RecognitionResponse {
 export interface RecognitionResult extends RecognitionResponse {
   provider: string;
   simulated: boolean;
+  /**
+   * Server record of this cloud answer, issued only when the request carried a
+   * collector account token. A discovery claim must cite it, so the server can
+   * check the chosen vehicle against what it actually recognised.
+   */
+  recognitionId?: string | null;
 }
 
 export interface RecognitionProvider {

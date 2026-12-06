@@ -73,6 +73,7 @@ describe('verified discoveries', () => {
     assert.equal(code(() => s.claimDiscovery(a, rec, COMMON, T0 + 31 * 60_000)), 'claim_expired');
     const ok = s.claimDiscovery(a, rec, COMMON, T0 + 60_000);
     assert.equal(ok.first, true);
+    assert.equal(ok.number, 1, "first verified discovery is #1");
     assert.equal(ok.rewardVc, DEFAULT_ECONOMY.discoveryVc.common);
     assert.ok(ok.collectible);
     assert.equal(code(() => s.claimDiscovery(a, rec, COMMON, T0 + 60_000)), 'already_claimed');

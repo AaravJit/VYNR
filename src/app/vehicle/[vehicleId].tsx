@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { catalog } from '@/catalog';
@@ -11,8 +11,15 @@ import { IntelPanel } from '@/components/Intel';
 import { VehicleFacts } from '@/components/VehicleFacts';
 import { generateIntel } from '@/domain/intel';
 import type { EncounterSource } from '@/domain/types';
+import { confidenceBand } from '@/recognition/matcher';
 import { useAppState } from '@/state/AppProvider';
+import { useFeature } from '@/economy/hooks';
+import { economy } from '@/economy/runtime';
+import { economyMessage } from '@/economy/api';
 import { colors, radius, space } from '@/theme/tokens';
+
+/** Model confidence is self-reported and uncalibrated, so it is never shown as a percentage. */
+const BAND_COPY = { high: 'strong match', medium: 'possible match', low: 'weak match' } as const;
 
 const SOURCE_LABEL: Record<EncounterSource, string> = {
   ai_confirmed: 'AI prediction confirmed',
@@ -30,6 +37,17 @@ export default function VehicleDetail() {
     [state.encounters, vehicleId],
   );
   const photo = encounters.find((e) => e.photoUri)?.photoUri;
+  const sharing = useFeature('sharing');
+  const market = useFeature('marketplace');
+  const [wishMsg, setWishMsg] = useState<string | null>(null);
+  const addToWishlist = async () => {
+    try {
+      await economy.authed((api) => api.setWishlist(vehicleId!, true));
+      setWishMsg('Added to your wishlist.');
+    } catch (e) {
+      setWishMsg(economyMessage(e));
+    }
+  };
 
   const header = (
     <View style={styles.header}>
@@ -84,6 +102,14 @@ export default function VehicleDetail() {
               First discovered {new Date(first.createdAt).toLocaleDateString()}
             </Txt>
           )}
+          {sharing && first && (
+            <Button
+              label="Share discovery"
+              icon="share"
+              variant="secondary"
+              onPress={() => router.push({ pathname: '/share/[encounterId]', params: { encounterId: first.id } })}
+            />
+          )}
           <VehicleFacts vehicle={vehicle} />
           {/* Intel from the first discovery; older encounters (before intel existed) get one seeded by their id. */}
           {first && (
@@ -103,7 +129,7 @@ export default function VehicleDetail() {
                 </Txt>
                 <Txt variant="small" color={colors.textMuted}>
                   {new Date(e.createdAt).toLocaleString()} · {SOURCE_LABEL[e.source]}
-                  {e.confidence !== null ? ` · ${Math.round(e.confidence * 100)}%` : ''}
+                  {e.confidence !== null && e.source === 'ai_confirmed' ? ` · ${BAND_COPY[confidenceBand(e.confidence)]}` : ''}
                 </Txt>
               </View>
               <Txt variant="mono" color={e.xpAwarded > 0 ? colors.accent : colors.textFaint}>
@@ -119,6 +145,16 @@ export default function VehicleDetail() {
           body="Find and photograph this vehicle to unlock its record."
           action={<Button label="Open scanner" icon="scan" onPress={() => router.navigate('/')} />}
         />
+      )}
+      {market && (
+        <>
+          <Button label="Add to wishlist" icon="heart" variant="ghost" onPress={() => void addToWishlist()} />
+          {wishMsg && (
+            <Txt variant="small" color={colors.textMuted} align="center">
+              {wishMsg}
+            </Txt>
+          )}
+        </>
       )}
     </Screen>
   );

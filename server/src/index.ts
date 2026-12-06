@@ -4,6 +4,7 @@ import { dirname } from 'node:path';
 
 import { createApp } from './app.ts';
 import { loadConfig } from './config.ts';
+import { checkConfig } from './ops.ts';
 import { loadCatalog } from './economy/catalog.ts';
 import { DEFAULT_ECONOMY, validateEconomy } from './economy/config.ts';
 import { EconomyStore } from './economy/store.ts';
@@ -11,8 +12,10 @@ import { AnthropicVisionProvider } from './providers/anthropic.ts';
 import { DEFAULT_ESCALATION, TieredVisionProvider } from './providers/tiered.ts';
 
 const config = loadConfig();
-if (!config.anthropicApiKey) {
-  console.error('ANTHROPIC_API_KEY is not set. Refusing to start: see server/.env.example.');
+const checked = checkConfig(config, process.env);
+for (const w of checked.warnings) console.warn(`WARN ${w}`);
+if (checked.errors.length > 0) {
+  console.error(`Refusing to start (see server/.env.example):\n  ${checked.errors.join('\n  ')}`);
   process.exit(1);
 }
 if (config.stateFile !== ':memory:') mkdirSync(dirname(config.stateFile), { recursive: true });
@@ -28,7 +31,7 @@ if (economyErrors.length > 0) {
 const economy = config.features.has('economy') ? new EconomyStore(config.economyStateFile, { catalog, config: DEFAULT_ECONOMY }) : undefined;
 
 const fast = new AnthropicVisionProvider({
-  apiKey: config.anthropicApiKey,
+  apiKey: config.anthropicApiKey!,
   model: config.model,
   style: 'fast',
   maxTokens: config.maxOutputTokens,
@@ -36,7 +39,7 @@ const fast = new AnthropicVisionProvider({
 });
 const careful = config.escalationModel
   ? new AnthropicVisionProvider({
-      apiKey: config.anthropicApiKey,
+      apiKey: config.anthropicApiKey!,
       model: config.escalationModel,
       style: 'careful',
       maxTokens: config.escalationMaxOutputTokens,

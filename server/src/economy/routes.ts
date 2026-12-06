@@ -166,6 +166,7 @@ export function createEconomyRoutes(deps: EconomyRouteDeps) {
       offset: Number(query.get('offset') ?? 0) || 0,
     });
   });
+  add('GET', '/v1/market/mine', 'marketplace', {}, ({ account }) => store.myListings(account!));
   add('POST', '/v1/market/listings', 'marketplace', {}, async ({ account, body, key, now }) => {
     const b = await body();
     return store.createListing(account!, str(b.collectibleId, 'collectibleId', ID), int(b.price, 'price', 1, 1_000_000), key(), now);

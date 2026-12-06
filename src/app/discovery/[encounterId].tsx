@@ -7,6 +7,8 @@ import { GradientRing } from '@/components/Brand';
 import { ContractCard, VehicleEmblem } from '@/components/game';
 import { IntelPanel } from '@/components/Intel';
 import { Button, Panel, RarityBadge, Screen, SectionHeader, Txt } from '@/components/ui';
+import { revealFeedback } from '@/domain/feedback';
+import { useClaimState, useFeature } from '@/economy/hooks';
 import { playSound } from '@/services/sound';
 import { useAppState, useHaptics } from '@/state/AppProvider';
 import { getOutcome } from '@/state/scanSession';
@@ -22,19 +24,22 @@ export default function Discovery() {
   const first = encounter?.isFirstDiscovery ?? false;
   const accent = vehicle ? rarityColors[vehicle.rarity].fg : colors.accent;
 
+  const sharing = useFeature('sharing');
   const [reveal] = useState(() => new Animated.Value(0));
   const [glow] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     if (!encounter) return;
-    const rare = vehicle && vehicle.rarity !== 'common' && vehicle.rarity !== 'uncommon';
+    const fb = revealFeedback(vehicle?.rarity, first);
+    let cancelled = false;
+    const timers: ReturnType<typeof setTimeout>[] = [];
     if (first) {
       haptics.success();
-      playSound(rare ? 'discoveryRare' : 'discovery', state.settings.soundEnabled);
+      playSound(fb.sound, state.settings.soundEnabled);
+      for (const at of fb.extraBeats) timers.push(setTimeout(() => !cancelled && haptics.impact(), at));
     } else {
       haptics.impact();
     }
-    let cancelled = false;
     void AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
       if (cancelled) return;
       if (reduce) {
@@ -43,12 +48,13 @@ export default function Discovery() {
         return;
       }
       Animated.sequence([
-        Animated.timing(reveal, { toValue: 1, duration: 520, easing: Easing.out(Easing.back(1.4)), useNativeDriver: true }),
-        Animated.timing(glow, { toValue: 1, duration: 700, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+        Animated.timing(reveal, { toValue: 1, duration: fb.revealMs, easing: Easing.out(Easing.back(1.4)), useNativeDriver: true }),
+        Animated.timing(glow, { toValue: 1, duration: fb.glowMs, easing: Easing.out(Easing.quad), useNativeDriver: true }),
       ]).start();
     });
     return () => {
       cancelled = true;
+      timers.forEach(clearTimeout);
     };
   }, [encounter?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -82,7 +88,12 @@ export default function Discovery() {
             : `Field note logged: ${encounter.label}. ${total} XP earned.`
         }
       >
-        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: accent, opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0, 0.08] }) }]} />
+        <Animated.View
+          style={[
+            StyleSheet.absoluteFill,
+            { backgroundColor: accent, opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0, revealFeedback(vehicle?.rarity, first).glowOpacity] }) },
+          ]}
+        />
         <Txt variant="label" color={accent}>
           {vehicle ? (first ? 'NEW DISCOVERY' : `ENCOUNTER #${encounter.encounterIndex + 1}`) : 'FIELD NOTE LOGGED'}
         </Txt>
@@ -162,9 +173,19 @@ export default function Discovery() {
         </>
       )}
 
+      <VerificationPanel encounterId={encounter.id} hasVehicle={!!vehicle} simulated={encounter.source === 'simulated'} />
+
       {encounter.intel && <IntelPanel intel={encounter.intel} />}
 
       <Button label="Continue scanning" icon="scan" onPress={() => router.dismissTo('/')} />
+      {vehicle && sharing && (
+        <Button
+          label="Share discovery"
+          variant="secondary"
+          icon="share"
+          onPress={() => router.push({ pathname: '/share/[encounterId]', params: { encounterId: encounter.id } })}
+        />
+      )}
       {vehicle && (
         <Button
           label="View in garage"
@@ -179,7 +200,65 @@ export default function Discovery() {
   );
 }
 
+/**
+ * Whether the server verified this discovery. Server rewards (VC, collectible,
+ * verified discovery number) appear only after the server accepted the claim;
+ * local XP is always shown above.
+ */
+function VerificationPanel({ encounterId, hasVehicle, simulated }: { encounterId: string; hasVehicle: boolean; simulated: boolean }) {
+  const claim = useClaimState(encounterId);
+  if (!hasVehicle || simulated || !claim) return null;
+  if (claim.kind === 'pending') {
+    return (
+      <Panel style={styles.verify} accessibilityLabel="Verifying discovery with VYNR">
+        <Txt variant="label" color={colors.textMuted}>
+          VERIFYING WITH VYNR…
+        </Txt>
+      </Panel>
+    );
+  }
+  if (claim.kind === 'verified') {
+    const c = claim.claim;
+    return (
+      <Panel bracket={colors.blue} style={styles.verify}>
+        <Txt variant="label" color={colors.blue}>
+          {c.number ? `VERIFIED DISCOVERY #${c.number}` : 'VERIFIED DISCOVERY'}
+        </Txt>
+        <View style={styles.line}>
+          <Txt variant="small" color={colors.textMuted} style={{ flex: 1 }}>
+            {c.collectible ? `Collectible #${c.collectible.serial} added to your garage` : 'Recorded in your verified discoveries'}
+          </Txt>
+          {c.rewardVc > 0 && (
+            <Txt variant="mono" color={colors.blue}>
+              +{c.rewardVc} VC
+            </Txt>
+          )}
+        </View>
+      </Panel>
+    );
+  }
+  const why =
+    claim.kind === 'unavailable'
+      ? 'This identification was not issued for your collector account, so it stays on this phone.'
+      : claim.code === 'not_supported_by_recognition'
+        ? 'The vehicle you chose differs from what the photo showed, so it is logged on this phone without server rewards.'
+        : claim.code === 'claim_expired'
+          ? 'The identification expired before it could be verified. The sighting stays on this phone.'
+          : 'VYNR could not verify this discovery. The sighting stays on this phone.';
+  return (
+    <Panel style={styles.verify}>
+      <Txt variant="label" color={colors.textMuted}>
+        SAVED ON THIS PHONE
+      </Txt>
+      <Txt variant="small" color={colors.textMuted}>
+        {why}
+      </Txt>
+    </Panel>
+  );
+}
+
 const styles = StyleSheet.create({
+  verify: { gap: space.sm },
   hero: {
     marginTop: space.xl,
     padding: space.xl,

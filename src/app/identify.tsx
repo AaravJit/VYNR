@@ -12,6 +12,7 @@ import { AnalysisOverlay } from '@/components/ScanOverlay';
 import { Button, EmptyState, Notice, Panel, RarityBadge, Screen, SectionHeader, Txt } from '@/components/ui';
 import { VehicleFacts } from '@/components/VehicleFacts';
 import { GAME_CONFIG } from '@/domain/config';
+import { economy } from '@/economy/runtime';
 import { generateIntel } from '@/domain/intel';
 import { encounterXp } from '@/domain/progression';
 import type { EncounterSource } from '@/domain/types';
@@ -166,6 +167,13 @@ export default function Identify() {
         intel: unknownLabel ? null : intel,
       });
       stashOutcome(outcome);
+      // Register the discovery with the server when the cloud answer can back it. The server decides
+      // whether the chosen vehicle is supported by that answer and what it earns; the local encounter
+      // stands either way.
+      const recognitionId = session.result?.recognitionId;
+      if (recognitionId && vehicle && !unknownLabel && !session.result?.simulated && economy.has('economy')) {
+        void economy.claims.submit({ encounterId: outcome.encounter.id, recognitionId, vehicleId: vehicle.id });
+      }
       clearScanSession();
       router.replace({ pathname: '/discovery/[encounterId]', params: { encounterId: outcome.encounter.id } });
     } catch (e) {

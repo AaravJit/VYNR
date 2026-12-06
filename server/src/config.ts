@@ -44,6 +44,8 @@ export interface ServerConfig {
   features: Set<Feature>;
   accountsPerIpPerDay: number;
   economyWritesPerMinute: number;
+  /** Bearer token for operator-only routes (`/v1/ops/status`). Null disables them. */
+  opsToken: string | null;
 }
 
 function features(raw: string | undefined): Set<Feature> {
@@ -107,5 +109,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
     features: features(env.FEATURES),
     accountsPerIpPerDay: int(env, 'ACCOUNTS_PER_IP_PER_DAY', 5, 1),
     economyWritesPerMinute: int(env, 'ECONOMY_WRITES_PER_MINUTE', 60, 1),
+    opsToken: env.OPS_TOKEN?.trim() || null,
   };
 }

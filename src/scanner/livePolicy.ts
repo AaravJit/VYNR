@@ -202,7 +202,7 @@ export const HINT_TEXT: Record<Hint, string> = {
   searching: 'Point at a car',
   too_far: 'Move closer, or zoom so the car fills the frame',
   hold_steady: 'Hold steady',
-  too_dark: 'Too dark to identify',
+  too_dark: 'Too dark. Try the torch or more light',
   too_bright: 'Too much glare',
   blurred: 'Hold steady, the image is blurred',
   already_checked: 'Already checked this view. Try another angle',

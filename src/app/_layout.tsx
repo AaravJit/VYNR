@@ -12,13 +12,16 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Button, Txt } from '@/components/ui';
+import { installGlobalHandler, reportError } from '@/services/crashReporting';
 import { AppProvider, useAppState, useAppStore } from '@/state/AppProvider';
 import { colors, space } from '@/theme/tokens';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
+installGlobalHandler();
 
 /** Route-level error boundary: any uncaught render error lands here instead of crashing. */
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => reportError(error, { context: 'route' }), [error]);
   return (
     <View style={styles.center}>
       <Txt variant="label" color={colors.danger} upper>
@@ -87,6 +90,8 @@ function RootNavigator() {
         <Stack.Screen name="vehicle/[vehicleId]" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="privacy" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="contracts" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="share/[encounterId]" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="economy" options={{ animation: 'slide_from_right' }} />
       </Stack.Protected>
     </Stack>
   );

@@ -124,6 +124,29 @@ describe('RemoteRecognitionProvider', () => {
     expect(JSON.parse(init.body as string)).toEqual({ image: image.base64, width: 1024, height: 768 });
   });
 
+  it('sends the collector token when there is one and keeps a valid recognitionId', async () => {
+    const fetchImpl = ok({
+      vehicleDetected: true,
+      candidates: [{ make: 'Kia', model: 'EV6', generation: 'CV', confidence: 0.88 }],
+      notes: null,
+      recognitionId: 'rec_abcdefgh12345678',
+    });
+    const p = new RemoteRecognitionProvider({ endpoint: 'https://api.example.com', installId: 'abc', fetchImpl, authToken: () => 'T'.repeat(43) });
+    const r = await p.recognize(image);
+    expect(r.recognitionId).toBe('rec_abcdefgh12345678');
+    const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect((init.headers as Record<string, string>).Authorization).toBe(`Bearer ${'T'.repeat(43)}`);
+  });
+
+  it('drops a malformed recognitionId and sends no token without an account', async () => {
+    const fetchImpl = ok({ vehicleDetected: true, candidates: [{ make: 'Kia', model: 'EV6', generation: null, confidence: 0.9 }], notes: null, recognitionId: '../../x' });
+    const p = new RemoteRecognitionProvider({ endpoint: 'https://api.example.com', installId: 'abc', fetchImpl, authToken: () => null });
+    const r = await p.recognize(image);
+    expect(r.recognitionId).toBeNull();
+    const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect((init.headers as Record<string, string>).Authorization).toBeUndefined();
+  });
+
   it.each([
     [429, 'rate_limited'],
     [402, 'quota_exceeded'],
