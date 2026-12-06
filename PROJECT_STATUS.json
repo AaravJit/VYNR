@@ -5,7 +5,7 @@
   "lastVerified": "2026-12-06",
   "phase": "Pre-beta: feature-complete in code for the internal development build; nothing has run on a device or against live services",
   "activeBranch": "claude/project-thread-u50xio",
-  "sourceRevision": "0000000000000000000000000000000000000000",
+  "sourceRevision": "804dc1cd5b9b90818d3f7cbd5bcf326ba0d5c7bb",
   "pullRequests": [
     {
       "number": 1,
@@ -50,16 +50,16 @@
   ],
   "verification": {
     "appTests": {
-      "passed": 0,
+      "passed": 308,
       "failed": 0,
-      "total": 0,
-      "suites": 0,
+      "total": 308,
+      "suites": 27,
       "command": "npm test -- --ci"
     },
     "serverTests": {
-      "passed": 0,
+      "passed": 99,
       "failed": 0,
-      "total": 0,
+      "total": 99,
       "command": "npm --prefix server test"
     },
     "typecheck": {
