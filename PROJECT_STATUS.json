@@ -32,7 +32,7 @@
       "purpose": "Prompt 3 integration. Superseded by the Prompt 4 integration PR, which contains all of it."
     },
     {
-      "number": null,
+      "number": 4,
       "title": "Prompt 4: launch acceleration",
       "head": "claude/project-thread-u50xio",
       "base": "main",
@@ -40,7 +40,7 @@
       "purpose": "Current integration PR: everything in PR #3 plus the client economy, verified discoveries, share cards, ops and the README/status files."
     },
     {
-      "number": null,
+      "number": 5,
       "title": "Docs: authoritative README and PROJECT_STATUS.json",
       "head": "claude/docs-status-u50xio",
       "base": "main",
