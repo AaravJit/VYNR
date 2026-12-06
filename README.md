@@ -36,8 +36,8 @@ VYNR never provides real vehicle security information. Tracker and alarm "intel"
 | #1 | `vynr-mvp` → `main` | Open, superseded | Original MVP. Frozen; carried into #3. |
 | #2 | `claude/project-thread-vo32rz` → `vynr-mvp` | Draft, superseded | Phase 2 (design, specs, redaction, cost controls). Frozen; base of #3. |
 | #3 | `integration/prompt3` → `main` | Draft, superseded | Prompt 3: live scanning and the server economy. Fully contained in the Prompt 4 PR. |
-| Prompt 4 integration | `claude/project-thread-u50xio` → `main` | Draft | Everything in #3 plus the client economy, verified discoveries, share cards, ops, and this README. See `pullRequests` in `PROJECT_STATUS.json` for the number. |
-| Docs only | `claude/docs-status-u50xio` → `main` | Draft | Only `README.md` and `PROJECT_STATUS.json`, so `main` describes the real state before the integration is approved. |
+| #4 | `claude/project-thread-u50xio` → `main` | Draft | Everything in #3 plus the client economy, verified discoveries, share cards, ops, and this README. |
+| #5 | `claude/docs-status-u50xio` → `main` | Draft | Only `README.md` and `PROJECT_STATUS.json`, so `main` describes the real state before the integration is approved. |
 
 Nothing is merged into `main`. Merging is the owner's decision.
 
