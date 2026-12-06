@@ -39,7 +39,31 @@ docker build -t vynr-recognition . && docker run -p 8787:8787 -v vynr-data:/app/
 
 Check it with `curl https://<host>/health`, which returns `{"ok":true,"provider":"anthropic"}`.
 
-The server only answers `GET /health` and `POST /v1/recognize`. Its logs contain method, path, status, duration and, when a spend ceiling is hit, a warning. Never request bodies.
+Routes: `GET /health` (liveness, no dependency checks), `GET /health/ready` (both databases answer and the economy invariants hold; 503 otherwise), `POST /v1/recognize`, the economy API in docs/BACKEND.md, and `GET /v1/ops/status`, which answers only with `Authorization: Bearer $OPS_TOKEN` and returns 404 to everyone else. Logs contain method, path, status, duration and, when a spend ceiling is hit, a warning. Never request bodies.
+
+### Production checks at startup
+
+`server/src/ops.ts` (`checkConfig`) refuses to start when:
+
+- `DAILY_SPEND_LIMIT_USD` is above the owner's $2 development ceiling and `SPEND_LIMIT_OWNER_APPROVED=yes` is not set. Only the owner sets that flag.
+- `OPS_TOKEN` is set but shorter than 32 characters.
+- `NODE_ENV=production` and either state file is `:memory:`, or `TRUST_PROXY` is not set explicitly (`true` behind a proxy that appends `X-Forwarded-For`, `false` otherwise).
+
+### Monitoring
+
+`/v1/ops/status` reports uptime, recognition counts, escalation rate, p50/p95 recognition latency, model cost since start, spend today and this month against the ceilings, economy invariants and totals, and the enabled features. Point a free uptime checker at `/health/ready`. Crash reports from the app go through `src/services/crashReporting.ts`, which scrubs messages and has no vendor attached yet: wire a sink (for example Sentry) only after the owner chooses one.
+
+### Backups
+
+```bash
+cd server && node scripts/backup.ts ./backups 30
+```
+
+It copies both SQLite files with `VACUUM INTO`, runs `PRAGMA integrity_check` on each copy, and prunes copies older than 30 days. Run it hourly from cron or the host's scheduler and copy the folder to object storage. Restore: stop the server, copy a checked backup over the state file, start it, and check `/health/ready`.
+
+### Low-cost hosting
+
+A single small instance with a 1 GB volume is enough for launch (for example a Fly.io shared-cpu-1x machine with a volume, or a Render starter service with a disk). Expect roughly the price of the smallest paid plan with a disk, plus model spend capped at $2 a day. Nothing has been deployed yet: choosing and paying for a host is the owner's decision.
 
 ### Cost
 
@@ -74,6 +98,14 @@ EXPO_PUBLIC_RECOGNITION_ENDPOINT=https://<your-server-host>
 
 Release builds require `https`. If the endpoint is missing, the release build ships with manual identification only, and simulated recognition cannot be enabled in a release build at all.
 
+### Build profiles
+
+`eas.json` defines `development` (dev client, device), `development-simulator`, `preview` (internal; Android APK) and `production` (store; Android App Bundle, auto-incremented build numbers). Each profile reads EAS environment variables of the same name. Set `EXPO_PUBLIC_ECONOMY_ENDPOINT` (https) and `EXPO_PUBLIC_FEATURES` there to turn on the economy screens; see `.env.example`.
+
+```bash
+npx eas-cli@latest build --platform ios --profile development   # dev client for device testing
+```
+
 ### Build
 
 ```bash
@@ -88,7 +120,7 @@ npx eas-cli@latest submit --platform ios    # TestFlight / App Store
 
 - App privacy (iOS) and data safety (Android) forms: photos are sent to a third-party AI service when the user consents, are not linked to identity and are not stored. No location, contacts or tracking. See docs/PRIVACY.md.
 - Publish a privacy policy URL based on docs/PRIVACY.md.
-- Age rating: no user-generated content is shared and there are no social features.
+- Age rating: with the `social` feature off, nothing players write is shown to others. Turning on public profiles adds handles that others can see, with block and report; answer the store questionnaires accordingly. The economy has no purchasable currency and no paid random items.
 - Screenshots: take them on a device with the real recognition server configured, so no DEV MODE banner appears.
 
 ## Before shipping

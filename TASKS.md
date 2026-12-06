@@ -1,13 +1,27 @@
 # Tasks
 
+## Prompt 4
+
+- [x] Account bootstrap in the app and discovery claim with `recognitionId`
+- [x] Client economy screens (wallet, albums, crates with odds and pity, opening with recovery, showroom, market, season, cosmetics, profile, Black)
+- [x] Share cards (portrait and square) without location, plates or faces
+- [x] Non-vehicle rejection before upload; rarity-specific reveal haptics
+- [x] Health/readiness, operator status, spend-ceiling startup guard, backups, crash reporting architecture, EAS profiles
+- [x] Benchmark negatives and launch metrics
+- [x] README rewrite, PROJECT_STATUS.json with schema, generator and drift test
+- [ ] UI tests for showroom, season, customise and profile
+- [ ] Draw equipped cosmetics in the garage and scanner
+- [ ] Account recovery across reinstalls (Sign in with Apple or Google)
+- [ ] Device run of the Prompt 4 test script (owner hardware and credentials)
+
 ## Prompt 3
 
 - [x] Integrate PR #1 and PR #2 on `integration/prompt3`; quarantine unverified specs
 - [x] Live scanning without a shutter (policy, loop, shared gates, screen) with tests
 - [x] Server economy, marketplace, crates, seasons, cosmetics, entitlements with tests
 - [x] Economy simulation, subscription cost analysis, threat model, backend docs
-- [ ] Client economy screens (crates with odds, reveal, market, garage albums, season, paywall)
-- [ ] Account bootstrap in the app and discovery claim with `recognitionId`
+- [x] Client economy screens (done in Prompt 4)
+- [x] Account bootstrap in the app and discovery claim with `recognitionId` (done in Prompt 4)
 - [ ] Apple and Google verifiers with credentials (owner)
 - [ ] Device tests of live scanning; tune thresholds from measurements
 - [x] Owner decision: Wikipedia specs approved (26 Nov 2026); shown with CC BY-SA 4.0 attribution and share-alike notice

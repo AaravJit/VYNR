@@ -1,7 +1,7 @@
 /**
  * Crash reporting architecture. VYNR has no crash-reporting account yet, so
- * the default sink keeps the last few scrubbed reports on the phone (shown in
- * Privacy, never uploaded). When the owner chooses a provider, implement
+ * the default sink keeps the last few scrubbed reports in memory on the phone
+ * (never uploaded). When the owner chooses a provider, implement
  * `CrashSink` for it and call `setCrashSink` at startup; the scrubbing and
  * the global handler stay the same. Nothing identifying ever leaves the
  * scrubber: no tokens, file paths, image data, coordinates or emails.

@@ -1,5 +1,13 @@
 # Progress
 
+## Prompt 4 (branch `claude/project-thread-u50xio`), 6 December 2026
+
+- Verified discovery loop in the app: anonymous collector account with a Keychain/Keystore token, `recognitionId` from the server, discovery claims with an offline retry queue, and a "Verified discovery #n" reveal.
+- Client economy screens for every server feature group, behind feature flags; share cards in portrait and square; rarity-specific reveal haptics; non-vehicle rejection before upload.
+- Operations: readiness and operator status routes, startup checks guarding the $2 daily ceiling, checked backups, crash reporting without a vendor, EAS profiles.
+- `README.md` and `PROJECT_STATUS.json` are the status of record (`npm run status:update`). Test counts are there.
+- **Not verified:** devices, simulators, live API, deployment, store. Report and device test additions: `docs/PROMPT4_REPORT.md`.
+
 ## Prompt 3 (integration branch `integration/prompt3`, draft PR #3), 25 November 2026
 
 - PR #1 and PR #2 reconciled on one branch. Wikipedia-derived specs were quarantined, then released on 26 Nov 2026 after the owner approved them under CC BY-SA 4.0 (credit, licence link, change note and data link shown in the app; tested in `test/specs.test.ts` and `test/ui/vehicleFacts.test.tsx`).

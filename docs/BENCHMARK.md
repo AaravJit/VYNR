@@ -65,6 +65,33 @@ A JSON array next to the photos:
 Use the catalog's make, model and generation names so scores line up with what
 the app matches. Set `generation` to `null` when you are not sure.
 
+Optional `expect` (default `"vehicle"`) adds negative cases:
+
+- `"no_vehicle"`: a photo with no car in it (a bike, a van wrap poster, an
+  empty street). Any detection counts as a false positive.
+- `"unknown_vehicle"`: a real car that is not in the catalog. The run records
+  `forcedIntoCatalog` when the model still names a catalog make and model.
+
+Tag photos with `night` or `modified` to get the per-condition rows below.
+
+## Metrics
+
+`computeMetrics` in `server/scripts/benchmark.ts` produces, and `--out` saves:
+
+| Metric | Meaning |
+| --- | --- |
+| Make, model, generation accuracy | Share of `vehicle` photos with the right answer |
+| False-positive rate | Share of `no_vehicle` photos where a vehicle was detected |
+| Unknown handling | Share of `unknown_vehicle` photos not forced into a catalog car |
+| Confident error rate | Share of answers shown as identified (confidence at least 0.7) that were wrong |
+| Modified and night accuracy | Model accuracy on photos tagged `modified` or `night` |
+| Latency p50 and p95 | Per photo, including escalation |
+| Escalation frequency | Share of photos that needed the second model |
+| Cost per successful discovery | Total spend divided by correct answers the app would show as identified |
+
+No results are recorded yet: the benchmark needs an API key and a photo set
+the owner has rights to. Do not fill this table from estimates.
+
 ## Running
 
 ```bash

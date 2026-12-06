@@ -49,6 +49,14 @@ conventions and commands. Changes to this file need the owner's review
 - Spec data: edit `data/specs.json`, then `npm run build:specs`. Never edit
   `src/catalog/specs.data.ts` by hand.
 - Keep `PROGRESS.md`, `TASKS.md` and `IMPLEMENTATION.md` current.
+- **Update `README.md` and `PROJECT_STATUS.json` at the end of every substantial
+  development phase**, in the same PR as the work. Run `npm run status:update`
+  to re-measure test counts and the source revision from real runs, then make
+  the README's status, feature inventory, verification table, blockers and
+  "AI Agent Handoff" match the code. `test/projectStatus.test.ts` fails if the
+  README's test counts drift from the status file or if the file claims device,
+  production or deployment verification. Never mark a feature verified because
+  its screen exists.
 - Never fabricate screenshots, test results, API responses or device checks.
 
 ## Pull request review policy

@@ -11,8 +11,11 @@ This describes what the code does today. Before publishing, turn it into a user-
 | XP ledger, contracts, achievements, settings | SQLite | |
 | Photos | Not kept by default | If the player turns on **Keep photos**, a 640 px metadata-free thumbnail is stored in the app's private documents folder |
 | Daily recognition count | SQLite | For the client-side request cap |
+| Collector account token | iOS Keychain / Android Keystore via expo-secure-store, this device only | Only when the economy is switched on. A random bearer token, no email or name |
+| Unsent discovery claims | Secure store | Recognition id and vehicle id only, kept up to 30 minutes for retry |
+| Recent crash reports | Memory | Scrubbed of bearer tokens, long ids, emails, file URIs, image data and coordinates; no vendor is connected |
 
-The app asks for camera permission only. It has no location permission (location and microphone permissions are blocked in `app.json`), no analytics, no advertising SDKs and no crash-reporting SDK.
+The app asks for camera permission only. It has no location permission (location and microphone permissions are blocked in `app.json`), no analytics, no advertising SDKs and no crash-reporting SDK. `src/services/crashReporting.ts` scrubs errors and keeps them in memory until a vendor is chosen.
 
 ## What happens to a photo
 
@@ -45,12 +48,17 @@ The AI provider (Anthropic) processes the image under its API terms. Check its c
 - Every request and response is validated on both sides. The client treats the server as untrusted, and the server treats the model as untrusted.
 - **Limitation:** the install id is not device attestation. A determined attacker can rotate ids, which is why the per-IP and global limits exist. For a public launch, add App Attest (iOS) or Play Integrity (Android). See TASKS.md.
 
+## Share cards
+
+Share cards are built from an allowlist (`src/share/card.ts`): make, model, generation, years, rarity, discovery number, XP, VC, collector name and the month spotted. They never contain location, a plate, the exact time or anything from street intel. A photo is included only when the player chooses it and the stored thumbnail was redacted; otherwise the card shows the vehicle art. Sharing goes through the system share sheet, so nothing is posted by the app itself.
+
 ## Player controls
 
 - **Cloud recognition consent**: asked during onboarding with an explanation, off by default, and can be changed any time in Profile.
 - **Keep photos**: off by default.
 - **Export my data**: a JSON file through the share sheet. It contains every record, and photos are flagged as present but their device paths are left out.
 - **Delete all data**: wipes the database and every stored photo, then starts a fresh profile with consent reset to off. It asks for confirmation first.
+- **Collector account** (when the economy is on): export and delete are in Economy, Profile. Deleting removes everything listed in docs/BACKEND.md and forgets the token on the phone. Public profiles are off by default; block and report are available.
 - The full in-app explanation is on the Privacy screen.
 
 ## Safety rules

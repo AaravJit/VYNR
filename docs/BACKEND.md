@@ -40,11 +40,12 @@ All responses are JSON. Writes need `Authorization: Bearer <token>`. Crate openi
 
 | Group | Endpoints |
 | --- | --- |
+| Health and ops | `GET /health`, `GET /health/ready`, `GET /v1/ops/status` (operator token only, otherwise 404) |
 | Public | `GET /v1/config` (crates with full odds, prices, fee, cosmetics, seasons, achievements, Black benefits), `GET /v1/crates/:id/odds`, `GET /v1/market/listings`, `GET /v1/market/sales/:vehicle`, `GET /v1/collectibles/:id`, `GET /v1/profiles/:handle` |
 | Account | `POST /v1/account`, `DELETE /v1/account`, `GET /v1/account/export`, `GET /v1/me`, `GET /v1/wallet/ledger` |
 | Discovery | `POST /v1/recognize` (with a token, the response gains `recognitionId`), `POST /v1/discoveries`, `GET /v1/discoveries`, `GET /v1/inventory`, `POST /v1/collectibles/:id/scrap` |
 | Crates | `POST /v1/crates/:id/open`, `GET /v1/crates/:id/pity`, `GET /v1/crates/openings/unseen`, `POST /v1/crates/openings/:id/seen`, `POST /v1/showroom/:vehicle` |
-| Market | `POST /v1/market/listings`, `DELETE /v1/market/listings/:id`, `POST /v1/market/listings/:id/buy`, wishlist and watchlist `GET`/`PUT`/`DELETE` |
+| Market | `GET /v1/market/mine`, `POST /v1/market/listings`, `DELETE /v1/market/listings/:id`, `POST /v1/market/listings/:id/buy`, wishlist and watchlist `GET`/`PUT`/`DELETE` |
 | Progression | `GET /v1/achievements`, `POST /v1/achievements/:id/claim`, `GET /v1/seasons/:id`, `POST /v1/seasons/:id/tiers/:tier/claim`, `POST /v1/cosmetics/:id/buy` |
 | Social | `PUT /v1/profile`, `POST`/`DELETE /v1/blocks/:handle`, `POST /v1/reports` |
 | Subscriptions | `GET /v1/entitlements`, `POST /v1/entitlements/verify`, `POST /v1/billing/{apple,google}/notifications` (both return `503 billing_not_configured` until store credentials exist) |
@@ -54,8 +55,8 @@ All responses are JSON. Writes need `Authorization: Bearer <token>`. Crate openi
 - **Configuration:** `ECONOMY_STATE_FILE`, `FEATURES`, `ACCOUNTS_PER_IP_PER_DAY`, `ECONOMY_WRITES_PER_MINUTE`, `RATE_PER_INSTALL_PER_DAY_BLACK` (see `server/.env.example`). The economy config is validated at startup, and the server refuses to start if it is invalid.
 - **Migrations** run automatically at startup, each in its own transaction. Never edit a shipped migration; add a new one.
 - **Rollback:** restore the most recent backup to a copy, call `rollback(db, targetVersion)` on the copy, verify it, then swap. Never roll back a live database that has accepted writes under the newer schema without a backup.
-- **Backups:** SQLite online backup (`VACUUM INTO` or `sqlite3 .backup`) every hour to object storage. Keep 7 days of hourly and 30 days of daily copies. Test a restore before launch.
-- **Observability:** request logs carry method, path, status and duration only. `audit_events` records every economy action with random ids. `store.checkInvariants()` and `store.totals()` belong behind an operator-only health check. Alert on any invariant failure, on VC minted per day beyond the simulation's range, and on spend-ceiling hits.
+- **Backups:** `node scripts/backup.ts <dir> <keepDays>` copies both databases with `VACUUM INTO`, checks each copy and prunes old ones. Run it every hour and copy the folder to object storage. Keep 7 days of hourly and 30 days of daily copies. Test a restore before launch.
+- **Observability:** request logs carry method, path, status and duration only. `audit_events` records every economy action with random ids. `store.checkInvariants()` feeds `/health/ready`, and `/v1/ops/status` adds totals, latency and spend for the operator. Alert on any invariant failure, on VC minted per day beyond the simulation's range, and on spend-ceiling hits.
 - **Privacy:** account deletion removes tokens, profile, discoveries, recognitions, wishlist, blocks, reports by the player, cosmetics and season progress. It burns the player's collectibles and cancels their listings. Ledger and provenance keep only the random account id. Export returns everything the server holds for the account.
 - **Secrets:** API keys and future store credentials live only in server environment variables.
 
@@ -64,4 +65,4 @@ All responses are JSON. Writes need `Authorization: Bearer <token>`. Crate openi
 - Store verifiers with credentials.
 - A Postgres port for multiple instances.
 - Operator tooling (moderation queue, dashboards).
-- Client screens for the market, crates, season and paywall. See `docs/PROMPT3_REPORT.md`.
+- Client screens exist since Prompt 4 (`src/app/economy/`) but have not run against a deployed server or on a device. See `docs/PROMPT4_REPORT.md`.
