@@ -187,8 +187,8 @@ Measured on 6 December 2026 in the cloud build environment (Linux, Node 22.23, n
 
 | Check | Result |
 | --- | --- |
-| App tests | **APP_COUNT app tests** passed, 0 failed (Jest) |
-| Server tests | **SERVER_COUNT server tests** passed, 0 failed (`node:test`) |
+| App tests | **308 app tests**, all passed (Jest) |
+| Server tests | **99 server tests**, all passed (`node:test`) |
 | Type check | Passed (app and server, strict) |
 | Lint | Passed, 0 errors, 0 warnings |
 | iOS bundle | Passed (Hermes bundle via `expo export`). **Not a native build** |

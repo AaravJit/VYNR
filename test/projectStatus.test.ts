@@ -32,8 +32,11 @@ describe('PROJECT_STATUS.json', () => {
     expect(text).not.toMatch(/sk-ant-|Bearer [A-Za-z0-9]|@[a-z0-9-]+\.(com|net|org)|BEGIN [A-Z ]*PRIVATE KEY/i);
   });
 
+  // Compares totals, not passes: this test is itself counted, so comparing passes
+  // would keep a recorded failure alive on every re-measure. A failing run makes
+  // `npm run status:update` exit non-zero instead.
   it('matches the README test counts', () => {
-    expect(readme).toContain(`${status.verification.appTests.passed} app tests`);
-    expect(readme).toContain(`${status.verification.serverTests.passed} server tests`);
+    expect(readme).toContain(`${status.verification.appTests.total} app tests`);
+    expect(readme).toContain(`${status.verification.serverTests.total} server tests`);
   });
 });
