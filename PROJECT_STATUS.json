@@ -2,10 +2,10 @@
   "$schema": "./docs/project-status.schema.json",
   "project": "VYNR",
   "schemaVersion": 2,
-  "lastVerified": "2026-12-06",
+  "lastVerified": "2026-12-07",
   "phase": "Private alpha hardening: device-testable in code; nothing has run on a device, against the live AI API, or on deployed infrastructure",
   "activeBranch": "claude/project-thread-u50xio",
-  "sourceRevision": "804dc1cd5b9b90818d3f7cbd5bcf326ba0d5c7bb",
+  "sourceRevision": "23dd06c544fb8f3a091a9a8f2602743a9d91618e",
   "pullRequests": [
     {
       "number": 1,
@@ -50,16 +50,16 @@
   ],
   "verification": {
     "appTests": {
-      "passed": 308,
+      "passed": 336,
       "failed": 0,
-      "total": 308,
-      "suites": 27,
+      "total": 336,
+      "suites": 29,
       "command": "npm test -- --ci"
     },
     "serverTests": {
-      "passed": 99,
+      "passed": 118,
       "failed": 0,
-      "total": 99,
+      "total": 118,
       "command": "npm --prefix server test"
     },
     "typecheck": {
