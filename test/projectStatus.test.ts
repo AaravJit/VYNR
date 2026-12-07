@@ -27,6 +27,17 @@ describe('PROJECT_STATUS.json', () => {
     expect(status.verification.physicalDevice.status).toBe('not run');
   });
 
+  it('separates the eight verification levels and claims none that have not happened', () => {
+    const levels: string[] = schema.properties.features.items.properties.levels.required;
+    expect(levels).toEqual(['implemented', 'unitTested', 'integrationTested', 'nativeBuilt', 'deviceVerified', 'liveApiVerified', 'deployed', 'productionReady']);
+    for (const f of status.features) {
+      expect(Object.keys(f.levels).sort()).toEqual([...levels].sort());
+      // Update only after a real native build, device run, live API call or deployment is recorded.
+      for (const k of ['nativeBuilt', 'deviceVerified', 'liveApiVerified', 'deployed', 'productionReady']) expect([f.id, k, f.levels[k]]).toEqual([f.id, k, false]);
+      if (f.levels.integrationTested) expect([f.id, f.levels.unitTested]).toEqual([f.id, true]);
+    }
+  });
+
   it('contains no credentials or personal data', () => {
     const text = JSON.stringify(status);
     expect(text).not.toMatch(/sk-ant-|Bearer [A-Za-z0-9]|@[a-z0-9-]+\.(com|net|org)|BEGIN [A-Z ]*PRIVATE KEY/i);

@@ -12,7 +12,7 @@ This describes what the code does today. Before publishing, turn it into a user-
 | Photos | Not kept by default | If the player turns on **Keep photos**, a 640 px metadata-free thumbnail is stored in the app's private documents folder |
 | Daily recognition count | SQLite | For the client-side request cap |
 | Collector account token | iOS Keychain / Android Keystore via expo-secure-store, this device only | Only when the economy is switched on. A random bearer token, no email or name |
-| Unsent discovery claims | Secure store | Recognition id and vehicle id only, kept up to 30 minutes for retry |
+| Unsent discovery claims and server receipts | SQLite (app schema v3) | Recognition id, vehicle id and the server's receipt (discovery id, VC, collectible serial). Unsent claims expire after 30 minutes; receipts are removed by Delete all data or when the server no longer has them |
 | Recent crash reports | Memory | Scrubbed of bearer tokens, long ids, emails, file URIs, image data and coordinates; no vendor is connected |
 
 The app asks for camera permission only. It has no location permission (location and microphone permissions are blocked in `app.json`), no analytics, no advertising SDKs and no crash-reporting SDK. `src/services/crashReporting.ts` scrubs errors and keeps them in memory until a vendor is chosen.
@@ -27,7 +27,7 @@ The app asks for camera permission only. It has no location permission (location
 4. The original full-resolution capture, the redacted intermediate and the encoder's temporary file are deleted immediately.
 5. The prepared image stays in memory for the current scan only.
 6. It is sent to the recognition server **only** when the build is configured for real recognition, the player has given cloud consent, **and** redaction succeeded. Without consent the app offers manual identification.
-7. The server strips metadata again, sends the image to the AI provider and returns the result. It never writes images to disk or logs them. It keeps a SHA-256 hash of the image with the recognition result for 24 hours, so an identical photo is answered without a second paid call; the hash cannot be turned back into the image.
+7. The server strips metadata again, sends the image to the AI provider and returns the result. It never writes images to disk or logs them. It keeps a SHA-256 hash of the image with the recognition result for 24 hours, so an identical photo is answered without a second paid call; the hash cannot be turned back into the image. With a collector account, the hash is also kept with that account's recognition, and once a photo backs a confirmed discovery its hash goes into `claimed_images` (no account id, kept indefinitely) so the same photo cannot earn again on any account.
 8. After the sighting is saved, the image is discarded unless Keep photos is on **and** it was redacted.
 
 The AI provider (Anthropic) processes the image under its API terms. Check its current data retention terms and reflect them in your privacy policy.
@@ -58,7 +58,7 @@ Share cards are built from an allowlist (`src/share/card.ts`): make, model, gene
 - **Keep photos**: off by default.
 - **Export my data**: a JSON file through the share sheet. It contains every record, and photos are flagged as present but their device paths are left out.
 - **Delete all data**: wipes the database and every stored photo, then starts a fresh profile with consent reset to off. It asks for confirmation first.
-- **Collector account** (when the economy is on): export and delete are in Economy, Profile. Deleting removes everything listed in docs/BACKEND.md and forgets the token on the phone. Public profiles are off by default; block and report are available.
+- **Collector account** (when the economy is on): export and delete are in Collection, Collector account, and stay available when social features are off. Deleting removes everything listed in docs/BACKEND.md and forgets the token on the phone. Public profiles are off by default; block and report are available.
 - The full in-app explanation is on the Privacy screen.
 
 ## Safety rules

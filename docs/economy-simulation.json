@@ -50,17 +50,17 @@
   "maxShareOfBalanceOnMarket": 0.6
  },
  "counters": {
-  "discoveries": 111307,
-  "rewarded": 73635,
-  "crates": 7510,
+  "discoveries": 111764,
+  "rewarded": 74093,
+  "crates": 7567,
   "showroom": 0,
-  "listings": 4543,
-  "purchases": 627,
-  "scraps": 343,
+  "listings": 4695,
+  "purchases": 625,
+  "scraps": 349,
   "errors": {
-   "trade_hold": 69,
-   "account_too_new": 13,
-   "listed": 375
+   "trade_hold": 67,
+   "account_too_new": 11,
+   "listed": 361
   }
  },
  "weekly": [
@@ -250,40 +250,40 @@
   },
   {
    "day": 35,
-   "circulating": 57910,
-   "minted": 1145210,
-   "spent": 1083600,
-   "feesBurned": 3700,
-   "collectibles": 16981,
-   "sales": 488,
+   "circulating": 56093,
+   "minted": 1143168,
+   "spent": 1083360,
+   "feesBurned": 3715,
+   "collectibles": 16990,
+   "sales": 485,
    "byType": {
     "new": {
      "players": 18,
-     "avgBalance": 206,
-     "avgOwned": 19.4,
+     "avgBalance": 210,
+     "avgOwned": 19.6,
      "avgDiscovered": 14.9,
-     "completion": 13.8
+     "completion": 14
     },
     "casual": {
      "players": 85,
-     "avgBalance": 226,
-     "avgOwned": 37.4,
+     "avgBalance": 209,
+     "avgOwned": 37.1,
      "avgDiscovered": 27.1,
-     "completion": 25.5
+     "completion": 25.3
     },
     "active": {
      "players": 68,
-     "avgBalance": 240,
-     "avgOwned": 128.6,
-     "avgDiscovered": 89.8,
-     "completion": 69.5
+     "avgBalance": 242,
+     "avgOwned": 128.7,
+     "avgDiscovered": 89.7,
+     "completion": 69.6
     },
     "subscriber": {
      "players": 37,
-     "avgBalance": 235,
-     "avgOwned": 127.1,
-     "avgDiscovered": 88.8,
-     "completion": 68.8
+     "avgBalance": 219,
+     "avgOwned": 127.7,
+     "avgDiscovered": 89.1,
+     "completion": 69.1
     },
     "farmer": {
      "players": 11,
@@ -296,40 +296,40 @@
   },
   {
    "day": 42,
-   "circulating": 58257,
-   "minted": 1258009,
-   "spent": 1195680,
-   "feesBurned": 4072,
-   "collectibles": 18635,
-   "sales": 513,
+   "circulating": 58401,
+   "minted": 1253071,
+   "spent": 1190640,
+   "feesBurned": 4030,
+   "collectibles": 18608,
+   "sales": 509,
    "byType": {
     "new": {
      "players": 19,
-     "avgBalance": 217,
-     "avgOwned": 20.3,
-     "avgDiscovered": 15.5,
-     "completion": 14.4
+     "avgBalance": 204,
+     "avgOwned": 19.5,
+     "avgDiscovered": 14.8,
+     "completion": 13.9
     },
     "casual": {
      "players": 85,
-     "avgBalance": 211,
-     "avgOwned": 43.2,
+     "avgBalance": 223,
+     "avgOwned": 42.8,
      "avgDiscovered": 31.4,
      "completion": 28.9
     },
     "active": {
      "players": 68,
-     "avgBalance": 244,
+     "avgBalance": 234,
      "avgOwned": 139.4,
      "avgDiscovered": 94.6,
-     "completion": 72.5
+     "completion": 72.8
     },
     "subscriber": {
      "players": 37,
      "avgBalance": 244,
-     "avgOwned": 137.5,
-     "avgDiscovered": 93.8,
-     "completion": 71.9
+     "avgOwned": 138.1,
+     "avgDiscovered": 94.1,
+     "completion": 72.3
     },
     "farmer": {
      "players": 11,
@@ -342,39 +342,39 @@
   },
   {
    "day": 49,
-   "circulating": 56809,
-   "minted": 1360669,
-   "spent": 1299600,
-   "feesBurned": 4260,
-   "collectibles": 20164,
-   "sales": 525,
+   "circulating": 57661,
+   "minted": 1367633,
+   "spent": 1305600,
+   "feesBurned": 4372,
+   "collectibles": 20236,
+   "sales": 531,
    "byType": {
     "new": {
      "players": 20,
-     "avgBalance": 218,
-     "avgOwned": 20.9,
-     "avgDiscovered": 15.9,
-     "completion": 14.8
+     "avgBalance": 216,
+     "avgOwned": 19.8,
+     "avgDiscovered": 15.1,
+     "completion": 14.1
     },
     "casual": {
      "players": 85,
-     "avgBalance": 215,
-     "avgOwned": 48.5,
-     "avgDiscovered": 35.3,
-     "completion": 32
+     "avgBalance": 212,
+     "avgOwned": 49.1,
+     "avgDiscovered": 35.8,
+     "completion": 32.4
     },
     "active": {
      "players": 68,
-     "avgBalance": 224,
-     "avgOwned": 149,
-     "avgDiscovered": 98.2,
-     "completion": 74.9
+     "avgBalance": 225,
+     "avgOwned": 149.8,
+     "avgDiscovered": 98.8,
+     "completion": 75.4
     },
     "subscriber": {
      "players": 37,
-     "avgBalance": 209,
-     "avgOwned": 148.1,
-     "avgDiscovered": 98.1,
+     "avgBalance": 239,
+     "avgOwned": 147.8,
+     "avgDiscovered": 97.8,
      "completion": 74.8
     },
     "farmer": {
@@ -388,40 +388,40 @@
   },
   {
    "day": 56,
-   "circulating": 57555,
-   "minted": 1454278,
-   "spent": 1392240,
-   "feesBurned": 4483,
-   "collectibles": 21535,
-   "sales": 541,
+   "circulating": 58217,
+   "minted": 1463266,
+   "spent": 1400400,
+   "feesBurned": 4649,
+   "collectibles": 21666,
+   "sales": 548,
    "byType": {
     "new": {
      "players": 22,
-     "avgBalance": 204,
-     "avgOwned": 20.2,
-     "avgDiscovered": 15.3,
-     "completion": 14.4
+     "avgBalance": 215,
+     "avgOwned": 19.5,
+     "avgDiscovered": 14.8,
+     "completion": 13.9
     },
     "casual": {
      "players": 85,
-     "avgBalance": 208,
-     "avgOwned": 53.4,
-     "avgDiscovered": 38.8,
-     "completion": 34.7
+     "avgBalance": 206,
+     "avgOwned": 54.2,
+     "avgDiscovered": 39.6,
+     "completion": 35.4
     },
     "active": {
      "players": 68,
      "avgBalance": 233,
-     "avgOwned": 158.1,
-     "avgDiscovered": 101.3,
-     "completion": 76.9
+     "avgOwned": 158.5,
+     "avgDiscovered": 101.7,
+     "completion": 77.4
     },
     "subscriber": {
      "players": 37,
-     "avgBalance": 210,
-     "avgOwned": 156.6,
-     "avgDiscovered": 100.8,
-     "completion": 76.7
+     "avgBalance": 224,
+     "avgOwned": 157.9,
+     "avgDiscovered": 101.2,
+     "completion": 76.9
     },
     "farmer": {
      "players": 11,
@@ -434,40 +434,40 @@
   },
   {
    "day": 63,
-   "circulating": 60117,
-   "minted": 1537930,
-   "spent": 1473120,
-   "feesBurned": 4693,
-   "collectibles": 22769,
-   "sales": 555,
+   "circulating": 60402,
+   "minted": 1553257,
+   "spent": 1488000,
+   "feesBurned": 4855,
+   "collectibles": 22999,
+   "sales": 561,
    "byType": {
     "new": {
      "players": 23,
-     "avgBalance": 208,
-     "avgOwned": 20.6,
-     "avgDiscovered": 15.5,
-     "completion": 14.6
+     "avgBalance": 213,
+     "avgOwned": 20.1,
+     "avgDiscovered": 15.4,
+     "completion": 14.4
     },
     "casual": {
      "players": 85,
-     "avgBalance": 228,
-     "avgOwned": 57.6,
-     "avgDiscovered": 42.1,
-     "completion": 37.1
+     "avgBalance": 215,
+     "avgOwned": 58.8,
+     "avgDiscovered": 43,
+     "completion": 37.9
     },
     "active": {
      "players": 68,
-     "avgBalance": 212,
-     "avgOwned": 166.3,
-     "avgDiscovered": 103.5,
-     "completion": 78.4
+     "avgBalance": 247,
+     "avgOwned": 167.2,
+     "avgDiscovered": 104.2,
+     "completion": 79
     },
     "subscriber": {
      "players": 37,
-     "avgBalance": 248,
-     "avgOwned": 164.3,
-     "avgDiscovered": 102.9,
-     "completion": 78.1
+     "avgBalance": 216,
+     "avgOwned": 166.5,
+     "avgDiscovered": 103.6,
+     "completion": 78.5
     },
     "farmer": {
      "players": 11,
@@ -480,40 +480,40 @@
   },
   {
    "day": 70,
-   "circulating": 65133,
-   "minted": 1629930,
-   "spent": 1559760,
-   "feesBurned": 5037,
-   "collectibles": 24110,
+   "circulating": 64203,
+   "minted": 1643439,
+   "spent": 1574160,
+   "feesBurned": 5076,
+   "collectibles": 24308,
    "sales": 583,
    "byType": {
     "new": {
      "players": 32,
-     "avgBalance": 211,
-     "avgOwned": 19,
-     "avgDiscovered": 14,
-     "completion": 13.4
+     "avgBalance": 206,
+     "avgOwned": 18.2,
+     "avgDiscovered": 13.7,
+     "completion": 13.1
     },
     "casual": {
      "players": 85,
-     "avgBalance": 238,
-     "avgOwned": 62,
-     "avgDiscovered": 45.3,
-     "completion": 39.4
+     "avgBalance": 222,
+     "avgOwned": 63.2,
+     "avgDiscovered": 46.2,
+     "completion": 40.4
     },
     "active": {
      "players": 68,
-     "avgBalance": 220,
-     "avgOwned": 174.2,
-     "avgDiscovered": 105.5,
-     "completion": 79.8
+     "avgBalance": 246,
+     "avgOwned": 175.1,
+     "avgDiscovered": 106.1,
+     "completion": 80.3
     },
     "subscriber": {
      "players": 37,
-     "avgBalance": 274,
-     "avgOwned": 172.3,
-     "avgDiscovered": 104.8,
-     "completion": 79.4
+     "avgBalance": 242,
+     "avgOwned": 174,
+     "avgDiscovered": 105.3,
+     "completion": 79.7
     },
     "farmer": {
      "players": 11,
@@ -526,40 +526,40 @@
   },
   {
    "day": 77,
-   "circulating": 61409,
-   "minted": 1722876,
-   "spent": 1656240,
-   "feesBurned": 5227,
-   "collectibles": 25465,
-   "sales": 603,
+   "circulating": 63114,
+   "minted": 1731205,
+   "spent": 1662720,
+   "feesBurned": 5371,
+   "collectibles": 25651,
+   "sales": 608,
    "byType": {
     "new": {
      "players": 35,
-     "avgBalance": 203,
-     "avgOwned": 20.5,
-     "avgDiscovered": 15.1,
+     "avgBalance": 206,
+     "avgOwned": 20.3,
+     "avgDiscovered": 15.2,
      "completion": 14.5
     },
     "casual": {
      "players": 85,
-     "avgBalance": 222,
-     "avgOwned": 66.2,
-     "avgDiscovered": 48.1,
-     "completion": 41.5
+     "avgBalance": 219,
+     "avgOwned": 67.3,
+     "avgDiscovered": 49.1,
+     "completion": 42.6
     },
     "active": {
      "players": 68,
-     "avgBalance": 206,
-     "avgOwned": 182.4,
-     "avgDiscovered": 107.3,
-     "completion": 81
+     "avgBalance": 232,
+     "avgOwned": 182.9,
+     "avgDiscovered": 107.6,
+     "completion": 81.3
     },
     "subscriber": {
      "players": 37,
-     "avgBalance": 209,
-     "avgOwned": 181.2,
-     "avgDiscovered": 107,
-     "completion": 80.9
+     "avgBalance": 214,
+     "avgOwned": 183,
+     "avgDiscovered": 107.5,
+     "completion": 81.2
     },
     "farmer": {
      "players": 11,
@@ -572,40 +572,40 @@
   },
   {
    "day": 84,
-   "circulating": 66160,
-   "minted": 1813782,
-   "spent": 1742160,
-   "feesBurned": 5462,
-   "collectibles": 26671,
+   "circulating": 66904,
+   "minted": 1825915,
+   "spent": 1753440,
+   "feesBurned": 5571,
+   "collectibles": 26958,
    "sales": 623,
    "byType": {
     "new": {
      "players": 39,
-     "avgBalance": 213,
-     "avgOwned": 20.5,
-     "avgDiscovered": 14.9,
-     "completion": 14.5
+     "avgBalance": 210,
+     "avgOwned": 20.2,
+     "avgDiscovered": 15,
+     "completion": 14.3
     },
     "casual": {
      "players": 85,
-     "avgBalance": 230,
-     "avgOwned": 70.6,
-     "avgDiscovered": 51.1,
-     "completion": 43.7
+     "avgBalance": 218,
+     "avgOwned": 72.1,
+     "avgDiscovered": 52.3,
+     "completion": 45
     },
     "active": {
      "players": 68,
-     "avgBalance": 228,
-     "avgOwned": 189.8,
-     "avgDiscovered": 108.6,
-     "completion": 81.9
+     "avgBalance": 241,
+     "avgOwned": 190.6,
+     "avgDiscovered": 109,
+     "completion": 82.2
     },
     "subscriber": {
      "players": 37,
-     "avgBalance": 231,
-     "avgOwned": 187.9,
-     "avgDiscovered": 108.4,
-     "completion": 81.8
+     "avgBalance": 259,
+     "avgOwned": 190.9,
+     "avgDiscovered": 109,
+     "completion": 82.3
     },
     "farmer": {
      "players": 11,
@@ -618,40 +618,40 @@
   },
   {
    "day": 90,
-   "circulating": 66140,
-   "minted": 1874070,
-   "spent": 1802400,
-   "feesBurned": 5530,
-   "collectibles": 27661,
-   "sales": 627,
+   "circulating": 64386,
+   "minted": 1886069,
+   "spent": 1816080,
+   "feesBurned": 5603,
+   "collectibles": 27973,
+   "sales": 625,
    "byType": {
     "new": {
      "players": 39,
      "avgBalance": 200,
-     "avgOwned": 21.2,
-     "avgDiscovered": 15.5,
-     "completion": 15
+     "avgOwned": 20.7,
+     "avgDiscovered": 15.4,
+     "completion": 14.7
     },
     "casual": {
      "players": 85,
-     "avgBalance": 228,
-     "avgOwned": 73.3,
-     "avgDiscovered": 53.1,
-     "completion": 45.1
+     "avgBalance": 218,
+     "avgOwned": 75.4,
+     "avgDiscovered": 54.8,
+     "completion": 46.6
     },
     "active": {
      "players": 68,
-     "avgBalance": 223,
-     "avgOwned": 196.8,
-     "avgDiscovered": 109.9,
-     "completion": 82.8
+     "avgBalance": 221,
+     "avgOwned": 197.5,
+     "avgDiscovered": 110.1,
+     "completion": 83
     },
     "subscriber": {
      "players": 37,
-     "avgBalance": 243,
-     "avgOwned": 194.9,
-     "avgDiscovered": 109.5,
-     "completion": 82.6
+     "avgBalance": 224,
+     "avgOwned": 197.7,
+     "avgDiscovered": 110.1,
+     "completion": 83.1
     },
     "farmer": {
      "players": 11,
@@ -665,40 +665,40 @@
  ],
  "final": {
   "day": 90,
-  "circulating": 66140,
-  "minted": 1874070,
-  "spent": 1802400,
-  "feesBurned": 5530,
-  "collectibles": 27661,
-  "sales": 627,
+  "circulating": 64386,
+  "minted": 1886069,
+  "spent": 1816080,
+  "feesBurned": 5603,
+  "collectibles": 27973,
+  "sales": 625,
   "byType": {
    "new": {
     "players": 39,
     "avgBalance": 200,
-    "avgOwned": 21.2,
-    "avgDiscovered": 15.5,
-    "completion": 15
+    "avgOwned": 20.7,
+    "avgDiscovered": 15.4,
+    "completion": 14.7
    },
    "casual": {
     "players": 85,
-    "avgBalance": 228,
-    "avgOwned": 73.3,
-    "avgDiscovered": 53.1,
-    "completion": 45.1
+    "avgBalance": 218,
+    "avgOwned": 75.4,
+    "avgDiscovered": 54.8,
+    "completion": 46.6
    },
    "active": {
     "players": 68,
-    "avgBalance": 223,
-    "avgOwned": 196.8,
-    "avgDiscovered": 109.9,
-    "completion": 82.8
+    "avgBalance": 221,
+    "avgOwned": 197.5,
+    "avgDiscovered": 110.1,
+    "completion": 83
    },
    "subscriber": {
     "players": 37,
-    "avgBalance": 243,
-    "avgOwned": 194.9,
-    "avgDiscovered": 109.5,
-    "completion": 82.6
+    "avgBalance": 224,
+    "avgOwned": 197.7,
+    "avgDiscovered": 110.1,
+    "completion": 83.1
    },
    "farmer": {
     "players": 11,
@@ -717,26 +717,26 @@
   },
   {
    "rarity": "exotic",
-   "sales": 4,
-   "avgPrice": 904
+   "sales": 6,
+   "avgPrice": 1022
   },
   {
    "rarity": "rare",
-   "sales": 151,
-   "avgPrice": 351
+   "sales": 145,
+   "avgPrice": 356
   },
   {
    "rarity": "uncommon",
-   "sales": 146,
+   "sales": 148,
    "avgPrice": 155
   }
  ],
  "circulatingByRarity": {
-  "common": 12190,
-  "exotic": 2328,
-  "rare": 6309,
-  "uncommon": 6438,
-  "legendary": 396
+  "common": 12248,
+  "exotic": 2386,
+  "rare": 6404,
+  "uncommon": 6542,
+  "legendary": 393
  },
  "crateValue": [
   {

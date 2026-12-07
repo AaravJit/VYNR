@@ -1,5 +1,13 @@
 # Progress
 
+## Prompt 5 (branch `claude/project-thread-u50xio`, draft PR #4), 7 December 2026
+
+- Discovery claims are idempotent: a repeated claim returns the stored receipt and pays nothing again. The app keeps pending claims and receipts in SQLite, fixes the queue races, and reconciles with the server after a restart.
+- The same photo cannot earn twice (exact hash, kept across accounts and account deletion). Every reward path was audited. The reveal now says "Confirmed discovery" and that it confirms the car, not where or when it was seen.
+- Private-alpha defaults: only the core economy is on; disabled features answer 404 to direct requests. Unknown-cost provider failures settle at the worst case, so the $2 ceilings hold.
+- Native readiness audit (prebuild passes; no native build compiled), scanner and redaction failure-path audit with a correction to the Prompt 4 report, a staging kit rehearsed on local Docker, and benchmark tooling with no run yet.
+- **Not verified:** native builds, devices, live API, deployment. Report, defects, owner actions and the device script: `docs/PROMPT5_REPORT.md`.
+
 ## Prompt 4 (branch `claude/project-thread-u50xio`), 6 December 2026
 
 - Verified discovery loop in the app: anonymous collector account with a Keychain/Keystore token, `recognitionId` from the server, discovery claims with an offline retry queue, and a "Verified discovery #n" reveal.

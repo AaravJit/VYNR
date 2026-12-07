@@ -36,7 +36,12 @@ There are no VINs, plates, owner identities or locations anywhere.
 
 ## API
 
-All responses are JSON. Writes need `Authorization: Bearer <token>`. Crate opening, the showroom, scrapping, listing and buying also need an `Idempotency-Key`. Feature flags (`FEATURES`) switch the crates, market, seasons, social and subscriptions groups off; a disabled route returns `404 feature_disabled`.
+All responses are JSON. Writes need `Authorization: Bearer <token>`.
+
+**Private alpha default:** `FEATURES=economy`. That group covers accounts, confirmed discoveries, the wallet, inventory, scrapping, achievements, cosmetics purchases and entitlements (read only). Crates, the showroom, the market, seasons, social and subscriptions answer `404 feature_disabled` to every request, and `/v1/config` publishes no crates or seasons while those groups are off (`server/test/hardening.test.ts`).
+
+**Discovery claims are idempotent.** Repeating `POST /v1/discoveries` with the same `recognitionId` and `vehicleId` returns the stored receipt with `replayed: true`, and pays nothing twice. A different vehicle gets `409 already_claimed`. A photo whose redacted bytes already backed a discovery, on any account, gets `409 duplicate_image`. A confirmed discovery means the model recognised the car in a photo from this account; it is not proof of an in-person sighting.
+ Crate opening, the showroom, scrapping, listing and buying also need an `Idempotency-Key`. Feature flags (`FEATURES`) switch the crates, market, seasons, social and subscriptions groups off; a disabled route returns `404 feature_disabled`.
 
 | Group | Endpoints |
 | --- | --- |
@@ -53,8 +58,9 @@ All responses are JSON. Writes need `Authorization: Bearer <token>`. Crate openi
 ## Operations
 
 - **Configuration:** `ECONOMY_STATE_FILE`, `FEATURES`, `ACCOUNTS_PER_IP_PER_DAY`, `ECONOMY_WRITES_PER_MINUTE`, `RATE_PER_INSTALL_PER_DAY_BLACK` (see `server/.env.example`). The economy config is validated at startup, and the server refuses to start if it is invalid.
-- **Migrations** run automatically at startup, each in its own transaction. Never edit a shipped migration; add a new one.
+- **Migrations** run automatically at startup, each in its own transaction. Migration 3 adds `recognitions.image_hash`, `discoveries.receipt_json` and `claimed_images`. Never edit a shipped migration; add a new one.
 - **Rollback:** restore the most recent backup to a copy, call `rollback(db, targetVersion)` on the copy, verify it, then swap. Never roll back a live database that has accepted writes under the newer schema without a backup.
+- **Staging:** `deploy/staging/` (Caddy HTTPS, backups, deploy with automatic rollback, restore), rehearsed locally; see its README.
 - **Backups:** `node scripts/backup.ts <dir> <keepDays>` copies both databases with `VACUUM INTO`, checks each copy and prunes old ones. Run it every hour and copy the folder to object storage. Keep 7 days of hourly and 30 days of daily copies. Test a restore before launch.
 - **Observability:** request logs carry method, path, status and duration only. `audit_events` records every economy action with random ids. `store.checkInvariants()` feeds `/health/ready`, and `/v1/ops/status` adds totals, latency and spend for the operator. Alert on any invariant failure, on VC minted per day beyond the simulation's range, and on spend-ceiling hits.
 - **Privacy:** account deletion removes tokens, profile, discoveries, recognitions, wishlist, blocks, reports by the player, cosmetics and season progress. It burns the player's collectibles and cancels their listings. Ledger and provenance keep only the random account id. Export returns everything the server holds for the account.

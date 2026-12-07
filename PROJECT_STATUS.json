@@ -1,9 +1,9 @@
 {
   "$schema": "./docs/project-status.schema.json",
   "project": "VYNR",
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "lastVerified": "2026-12-06",
-  "phase": "Pre-beta: feature-complete in code for the internal development build; nothing has run on a device or against live services",
+  "phase": "Private alpha hardening: device-testable in code; nothing has run on a device, against the live AI API, or on deployed infrastructure",
   "activeBranch": "claude/project-thread-u50xio",
   "sourceRevision": "804dc1cd5b9b90818d3f7cbd5bcf326ba0d5c7bb",
   "pullRequests": [
@@ -82,16 +82,16 @@
       "notes": "Hermes bundle only; not a native build"
     },
     "iosNativeBuild": {
-      "status": "not run",
-      "notes": "No Xcode or EAS credentials in the build environment"
+      "status": "not available",
+      "notes": "Needs macOS and Xcode or EAS; expo prebuild generated the iOS project without errors"
     },
     "androidNativeBuild": {
-      "status": "not run",
-      "notes": "No Gradle toolchain or EAS credentials in the build environment"
+      "status": "not available",
+      "notes": "The Android SDK download (dl.google.com) is blocked in the cloud build environment; expo prebuild generated the Android project without errors"
     },
     "ci": {
       "status": "not run",
-      "notes": "Updated by the PR's CI run; see the PR checks"
+      "notes": "Set by the PR checks for the pushed head"
     },
     "economySimulation": {
       "status": "passed",
@@ -109,6 +109,21 @@
     "benchmark": {
       "status": "not run",
       "notes": "Harness tested with a fake provider; no accuracy numbers exist"
+    },
+    "nativePrebuild": {
+      "status": "passed",
+      "command": "EXPO_OFFLINE=1 npx expo prebuild --no-install --clean (scratch copy)",
+      "notes": "Config plugins, permissions and autolinking checked; see docs/NATIVE_READINESS.md"
+    },
+    "stagingRehearsal": {
+      "status": "passed",
+      "command": "deploy/staging/deploy.sh with VYNR_DOMAIN=localhost",
+      "notes": "Local Docker only: HTTPS via Caddy local CA, readiness, operator-only status, disabled features, persistence across restart, checked backups, restore and automatic rollback; placeholder key, no recognition calls"
+    },
+    "dependencyAudit": {
+      "status": "passed",
+      "command": "npm audit; npm --prefix server audit",
+      "notes": "Server: 0. App: 22 moderate (glob, minimatch) in Expo CLI and Jest tooling only, not in the app bundle; fixes need breaking upgrades"
     }
   },
   "features": [
@@ -124,11 +139,21 @@
         "src/scanner/",
         "src/app/(tabs)/index.tsx"
       ],
-      "remaining": "Run on a physical iPhone and Android phone; tune DEFAULT_LIVE_SCAN_CONFIG from measured cloud calls per discovery, heat and battery."
+      "remaining": "Run on a physical iPhone and Android phone; tune DEFAULT_LIVE_SCAN_CONFIG from measured cloud calls per discovery, heat and battery.",
+      "levels": {
+        "implemented": true,
+        "unitTested": true,
+        "integrationTested": true,
+        "nativeBuilt": false,
+        "deviceVerified": false,
+        "liveApiVerified": false,
+        "deployed": false,
+        "productionReady": false
+      }
     },
     {
       "id": "non-vehicle-rejection",
-      "name": "On-device rejection of obvious non-vehicles",
+      "name": "On-device pre-filter for obvious non-vehicles (not vehicle detection)",
       "implementation": "Implemented",
       "verification": "Automated tests passed",
       "deviceVerified": false,
@@ -137,7 +162,17 @@
       "files": [
         "src/scanner/objectDetector.ts"
       ],
-      "remaining": "Confirm on device that ML Kit classification labels behave as documented; measure how many cloud calls it saves."
+      "remaining": "It does not detect vehicles: animals, bicycles, motorcycles and groups of people pass it (docs/SCANNER_AUDIT.md). A licensed on-device vehicle classifier would cut wasted calls; needs device testing.",
+      "levels": {
+        "implemented": true,
+        "unitTested": true,
+        "integrationTested": false,
+        "nativeBuilt": false,
+        "deviceVerified": false,
+        "liveApiVerified": false,
+        "deployed": false,
+        "productionReady": false
+      }
     },
     {
       "id": "redaction",
@@ -152,7 +187,17 @@
         "src/services/imageService.ts",
         "src/recognition/gated.ts"
       ],
-      "remaining": "Measure redaction recall on real street photos in a development build."
+      "remaining": "Measure redaction recall on real street photos in a development build.",
+      "levels": {
+        "implemented": true,
+        "unitTested": true,
+        "integrationTested": false,
+        "nativeBuilt": false,
+        "deviceVerified": false,
+        "liveApiVerified": false,
+        "deployed": false,
+        "productionReady": false
+      }
     },
     {
       "id": "cloud-recognition",
@@ -166,7 +211,17 @@
         "server/src/providers/",
         "server/src/app.ts"
       ],
-      "remaining": "Never called against the live API. Needs an API key on a deployed server, then the benchmark."
+      "remaining": "Never called against the live API. Needs an API key on a deployed server, then the benchmark.",
+      "levels": {
+        "implemented": true,
+        "unitTested": true,
+        "integrationTested": true,
+        "nativeBuilt": false,
+        "deviceVerified": false,
+        "liveApiVerified": false,
+        "deployed": false,
+        "productionReady": false
+      }
     },
     {
       "id": "cost-controls",
@@ -181,7 +236,17 @@
         "server/src/app.ts",
         "server/src/ops.ts"
       ],
-      "remaining": "Watch real spend through /v1/ops/status after deployment."
+      "remaining": "Watch real spend through /v1/ops/status after deployment.",
+      "levels": {
+        "implemented": true,
+        "unitTested": true,
+        "integrationTested": true,
+        "nativeBuilt": false,
+        "deviceVerified": false,
+        "liveApiVerified": false,
+        "deployed": false,
+        "productionReady": false
+      }
     },
     {
       "id": "discovery-reveal",
@@ -195,7 +260,17 @@
         "src/app/discovery/[encounterId].tsx",
         "src/domain/feedback.ts"
       ],
-      "remaining": "Judge the feel on a device; reduce-motion path is covered by code, not by a device check."
+      "remaining": "Judge the feel on a device; reduce-motion path is covered by code, not by a device check.",
+      "levels": {
+        "implemented": true,
+        "unitTested": true,
+        "integrationTested": true,
+        "nativeBuilt": false,
+        "deviceVerified": false,
+        "liveApiVerified": false,
+        "deployed": false,
+        "productionReady": false
+      }
     },
     {
       "id": "account-bootstrap",
@@ -209,11 +284,21 @@
         "src/economy/account.ts",
         "src/economy/runtime.ts"
       ],
-      "remaining": "Verify expo-secure-store on devices. No account recovery: a lost token means a new account (documented)."
+      "remaining": "Verify expo-secure-store on devices. No account recovery: a lost token means a new account (documented).",
+      "levels": {
+        "implemented": true,
+        "unitTested": true,
+        "integrationTested": true,
+        "nativeBuilt": false,
+        "deviceVerified": false,
+        "liveApiVerified": false,
+        "deployed": false,
+        "productionReady": false
+      }
     },
     {
       "id": "verified-discovery",
-      "name": "Server-verified discovery claims citing recognitionId",
+      "name": "Server-confirmed discovery claims (idempotent, photo-replay resistant)",
       "implementation": "Implemented",
       "verification": "Automated tests passed",
       "deviceVerified": false,
@@ -221,10 +306,21 @@
       "featureFlag": "economy",
       "files": [
         "src/economy/claims.ts",
-        "src/app/identify.tsx",
-        "server/src/economy/store.ts"
+        "server/src/economy/store.ts",
+        "server/test/hardening.test.ts",
+        "test/economy/claims.test.ts"
       ],
-      "remaining": "End-to-end run against a deployed server with a real recognition."
+      "remaining": "Run against a deployed server on a phone. Confirms the car in a photo, not an in-person sighting. Near-duplicate photos (re-encoded or re-photographed) are not caught by the byte hash; measure with the benchmark.",
+      "levels": {
+        "implemented": true,
+        "unitTested": true,
+        "integrationTested": true,
+        "nativeBuilt": false,
+        "deviceVerified": false,
+        "liveApiVerified": false,
+        "deployed": false,
+        "productionReady": false
+      }
     },
     {
       "id": "share-cards",
@@ -239,7 +335,17 @@
         "src/components/ShareCard.tsx",
         "src/app/share/[encounterId].tsx"
       ],
-      "remaining": "Image capture (react-native-view-shot) and the share sheet need a development build; only the card model and privacy allowlist are tested."
+      "remaining": "Image capture (react-native-view-shot) and the share sheet need a development build; only the card model and privacy allowlist are tested.",
+      "levels": {
+        "implemented": true,
+        "unitTested": true,
+        "integrationTested": false,
+        "nativeBuilt": false,
+        "deviceVerified": false,
+        "liveApiVerified": false,
+        "deployed": false,
+        "productionReady": false
+      }
     },
     {
       "id": "local-progression",
@@ -253,7 +359,17 @@
         "src/domain/",
         "src/db/"
       ],
-      "remaining": "None for launch."
+      "remaining": "None for launch.",
+      "levels": {
+        "implemented": true,
+        "unitTested": true,
+        "integrationTested": true,
+        "nativeBuilt": false,
+        "deviceVerified": false,
+        "liveApiVerified": false,
+        "deployed": false,
+        "productionReady": false
+      }
     },
     {
       "id": "catalog-specs",
@@ -267,7 +383,17 @@
         "src/catalog/",
         "data/specs.json"
       ],
-      "remaining": "Human review of spec records against manufacturer material."
+      "remaining": "Human review of spec records against manufacturer material.",
+      "levels": {
+        "implemented": true,
+        "unitTested": true,
+        "integrationTested": true,
+        "nativeBuilt": false,
+        "deviceVerified": false,
+        "liveApiVerified": false,
+        "deployed": false,
+        "productionReady": false
+      }
     },
     {
       "id": "street-intel",
@@ -281,7 +407,17 @@
         "src/domain/intel.ts",
         "docs/INTEL.md"
       ],
-      "remaining": "None."
+      "remaining": "None.",
+      "levels": {
+        "implemented": true,
+        "unitTested": true,
+        "integrationTested": true,
+        "nativeBuilt": false,
+        "deviceVerified": false,
+        "liveApiVerified": false,
+        "deployed": false,
+        "productionReady": false
+      }
     },
     {
       "id": "wallet",
@@ -295,7 +431,17 @@
         "src/app/economy/wallet.tsx",
         "server/src/economy/store.ts"
       ],
-      "remaining": "Device check."
+      "remaining": "Device check.",
+      "levels": {
+        "implemented": true,
+        "unitTested": true,
+        "integrationTested": true,
+        "nativeBuilt": false,
+        "deviceVerified": false,
+        "liveApiVerified": false,
+        "deployed": false,
+        "productionReady": false
+      }
     },
     {
       "id": "garage-albums",
@@ -309,7 +455,17 @@
         "src/app/economy/albums.tsx",
         "src/economy/albums.ts"
       ],
-      "remaining": "Device check."
+      "remaining": "Device check.",
+      "levels": {
+        "implemented": true,
+        "unitTested": true,
+        "integrationTested": true,
+        "nativeBuilt": false,
+        "deviceVerified": false,
+        "liveApiVerified": false,
+        "deployed": false,
+        "productionReady": false
+      }
     },
     {
       "id": "crates",
@@ -324,20 +480,40 @@
         "src/app/economy/open.tsx",
         "server/src/economy/"
       ],
-      "remaining": "Legal review of earned-only crates (loot-box rules) before public launch."
+      "remaining": "Off by default in the private alpha (FEATURES=economy). Legal review of earned-only crates (loot-box rules) before public launch.",
+      "levels": {
+        "implemented": true,
+        "unitTested": true,
+        "integrationTested": true,
+        "nativeBuilt": false,
+        "deviceVerified": false,
+        "liveApiVerified": false,
+        "deployed": false,
+        "productionReady": false
+      }
     },
     {
       "id": "showroom",
       "name": "Deterministic showroom",
       "implementation": "Implemented",
-      "verification": "Backend only",
+      "verification": "Automated tests passed",
       "deviceVerified": false,
       "productionVerified": false,
       "featureFlag": "crates",
       "files": [
         "src/app/economy/showroom.tsx"
       ],
-      "remaining": "Server is tested; the client screen has no automated UI test yet."
+      "remaining": "Off in the private alpha (crates flag). Device check.",
+      "levels": {
+        "implemented": true,
+        "unitTested": true,
+        "integrationTested": true,
+        "nativeBuilt": false,
+        "deviceVerified": false,
+        "liveApiVerified": false,
+        "deployed": false,
+        "productionReady": false
+      }
     },
     {
       "id": "marketplace",
@@ -351,7 +527,17 @@
         "src/app/economy/market.tsx",
         "src/app/economy/collectible/[id].tsx"
       ],
-      "remaining": "Device check; moderation tooling for reports."
+      "remaining": "Off by default in the private alpha (FEATURES=economy). Device check; moderation tooling for reports.",
+      "levels": {
+        "implemented": true,
+        "unitTested": true,
+        "integrationTested": true,
+        "nativeBuilt": false,
+        "deviceVerified": false,
+        "liveApiVerified": false,
+        "deployed": false,
+        "productionReady": false
+      }
     },
     {
       "id": "wishlist-watchlist",
@@ -365,7 +551,17 @@
         "src/app/economy/market.tsx",
         "src/app/vehicle/[vehicleId].tsx"
       ],
-      "remaining": "Server is tested; no client UI test for toggling."
+      "remaining": "Off by default in the private alpha (FEATURES=economy). Server is tested; no client UI test for toggling.",
+      "levels": {
+        "implemented": true,
+        "unitTested": true,
+        "integrationTested": false,
+        "nativeBuilt": false,
+        "deviceVerified": false,
+        "liveApiVerified": false,
+        "deployed": false,
+        "productionReady": false
+      }
     },
     {
       "id": "provenance",
@@ -378,33 +574,63 @@
       "files": [
         "src/app/economy/collectible/[id].tsx"
       ],
-      "remaining": "Server tested for privacy; client screen has no UI test."
+      "remaining": "Server tested for privacy; client screen has no UI test.",
+      "levels": {
+        "implemented": true,
+        "unitTested": true,
+        "integrationTested": false,
+        "nativeBuilt": false,
+        "deviceVerified": false,
+        "liveApiVerified": false,
+        "deployed": false,
+        "productionReady": false
+      }
     },
     {
       "id": "seasons-achievements",
       "name": "Season track and server achievements",
       "implementation": "Implemented",
-      "verification": "Backend only",
+      "verification": "Automated tests passed",
       "deviceVerified": false,
       "productionVerified": false,
       "featureFlag": "seasons",
       "files": [
         "src/app/economy/season.tsx"
       ],
-      "remaining": "Client screen has no UI test."
+      "remaining": "Seasons off in the private alpha; achievements available. Device check.",
+      "levels": {
+        "implemented": true,
+        "unitTested": true,
+        "integrationTested": true,
+        "nativeBuilt": false,
+        "deviceVerified": false,
+        "liveApiVerified": false,
+        "deployed": false,
+        "productionReady": false
+      }
     },
     {
       "id": "cosmetics",
       "name": "Cosmetic customisation",
       "implementation": "Implemented",
-      "verification": "Backend only",
+      "verification": "Automated tests passed",
       "deviceVerified": false,
       "productionVerified": false,
-      "featureFlag": "economy",
+      "featureFlag": "social",
       "files": [
         "src/app/economy/customise.tsx"
       ],
-      "remaining": "Client screen has no UI test; cosmetics are not yet rendered in the garage or scanner."
+      "remaining": "Equipping needs the social group, so customisation is hidden in the private alpha. Draw equipped cosmetics in the garage and scanner.",
+      "levels": {
+        "implemented": true,
+        "unitTested": true,
+        "integrationTested": true,
+        "nativeBuilt": false,
+        "deviceVerified": false,
+        "liveApiVerified": false,
+        "deployed": false,
+        "productionReady": false
+      }
     },
     {
       "id": "public-profiles",
@@ -417,7 +643,17 @@
       "files": [
         "src/app/economy/profile.tsx"
       ],
-      "remaining": "Client screen has no UI test; operator moderation queue not built."
+      "remaining": "Off by default in the private alpha (FEATURES=economy). Client screen has no UI test; operator moderation queue not built.",
+      "levels": {
+        "implemented": true,
+        "unitTested": true,
+        "integrationTested": false,
+        "nativeBuilt": false,
+        "deviceVerified": false,
+        "liveApiVerified": false,
+        "deployed": false,
+        "productionReady": false
+      }
     },
     {
       "id": "vynr-black",
@@ -431,7 +667,17 @@
         "src/app/economy/black.tsx",
         "server/src/economy/billing.ts"
       ],
-      "remaining": "Needs App Store and Play products, App Store Server API key and Google service account, then verifiers. Purchase is never offered until then."
+      "remaining": "Off by default in the private alpha (FEATURES=economy). Needs App Store and Play products, App Store Server API key and Google service account, then verifiers. Purchase is never offered until then.",
+      "levels": {
+        "implemented": true,
+        "unitTested": false,
+        "integrationTested": false,
+        "nativeBuilt": false,
+        "deviceVerified": false,
+        "liveApiVerified": false,
+        "deployed": false,
+        "productionReady": false
+      }
     },
     {
       "id": "account-deletion-export",
@@ -446,7 +692,17 @@
         "src/app/(tabs)/profile.tsx",
         "server/src/economy/store.ts"
       ],
-      "remaining": "Privacy policy text and store forms."
+      "remaining": "Privacy policy text and store forms.",
+      "levels": {
+        "implemented": true,
+        "unitTested": true,
+        "integrationTested": true,
+        "nativeBuilt": false,
+        "deviceVerified": false,
+        "liveApiVerified": false,
+        "deployed": false,
+        "productionReady": false
+      }
     },
     {
       "id": "ops",
@@ -460,7 +716,17 @@
         "server/src/ops.ts",
         "server/src/app.ts"
       ],
-      "remaining": "Wire an uptime check to /health/ready after deployment."
+      "remaining": "Wire an uptime check to /health/ready after deployment.",
+      "levels": {
+        "implemented": true,
+        "unitTested": true,
+        "integrationTested": true,
+        "nativeBuilt": false,
+        "deviceVerified": false,
+        "liveApiVerified": false,
+        "deployed": false,
+        "productionReady": false
+      }
     },
     {
       "id": "backups",
@@ -474,7 +740,17 @@
         "server/src/backup.ts",
         "server/scripts/backup.ts"
       ],
-      "remaining": "Schedule hourly on the host and copy off-box; test a restore on the real host."
+      "remaining": "Schedule hourly on the host and copy off-box; test a restore on the real host.",
+      "levels": {
+        "implemented": true,
+        "unitTested": true,
+        "integrationTested": true,
+        "nativeBuilt": false,
+        "deviceVerified": false,
+        "liveApiVerified": false,
+        "deployed": false,
+        "productionReady": false
+      }
     },
     {
       "id": "crash-reporting",
@@ -487,7 +763,17 @@
       "files": [
         "src/services/crashReporting.ts"
       ],
-      "remaining": "Owner to choose a provider (for example Sentry); implement CrashSink for it."
+      "remaining": "Owner to choose a provider (for example Sentry); implement CrashSink for it.",
+      "levels": {
+        "implemented": true,
+        "unitTested": true,
+        "integrationTested": false,
+        "nativeBuilt": false,
+        "deviceVerified": false,
+        "liveApiVerified": false,
+        "deployed": false,
+        "productionReady": false
+      }
     },
     {
       "id": "benchmark",
@@ -501,21 +787,139 @@
         "server/scripts/benchmark.ts",
         "docs/BENCHMARK.md"
       ],
-      "remaining": "Never run on real photos. Needs ~300 licensed photos and an API key."
+      "remaining": "Never run on real photos. Needs ~300 licensed photos and an API key.",
+      "levels": {
+        "implemented": true,
+        "unitTested": true,
+        "integrationTested": false,
+        "nativeBuilt": false,
+        "deviceVerified": false,
+        "liveApiVerified": false,
+        "deployed": false,
+        "productionReady": false
+      }
+    },
+    {
+      "id": "claim-receipts",
+      "name": "Discovery receipts kept on the phone and reconciled after restarts",
+      "implementation": "Implemented",
+      "verification": "Automated tests passed",
+      "deviceVerified": false,
+      "productionVerified": false,
+      "featureFlag": "economy",
+      "files": [
+        "src/economy/claims.ts",
+        "src/db/migrations.ts",
+        "test/economy/claims.test.ts"
+      ],
+      "remaining": "Device check of kill-and-reopen during a claim (docs/PROMPT5_REPORT.md).",
+      "levels": {
+        "implemented": true,
+        "unitTested": true,
+        "integrationTested": true,
+        "nativeBuilt": false,
+        "deviceVerified": false,
+        "liveApiVerified": false,
+        "deployed": false,
+        "productionReady": false
+      }
+    },
+    {
+      "id": "private-alpha-defaults",
+      "name": "Private alpha feature defaults (core economy only), enforced by the API",
+      "implementation": "Implemented",
+      "verification": "Automated tests passed",
+      "deviceVerified": false,
+      "productionVerified": false,
+      "featureFlag": null,
+      "files": [
+        "server/src/config.ts",
+        "src/economy/flags.ts",
+        "server/test/hardening.test.ts"
+      ],
+      "remaining": "Owner decides when to enable each further group.",
+      "levels": {
+        "implemented": true,
+        "unitTested": true,
+        "integrationTested": true,
+        "nativeBuilt": false,
+        "deviceVerified": false,
+        "liveApiVerified": false,
+        "deployed": false,
+        "productionReady": false
+      }
+    },
+    {
+      "id": "staging-kit",
+      "name": "Private staging deployment kit (HTTPS, persistent SQLite, backups, restore, rollback)",
+      "implementation": "Implemented",
+      "verification": "Automated tests passed",
+      "deviceVerified": false,
+      "productionVerified": false,
+      "featureFlag": null,
+      "files": [
+        "deploy/staging/",
+        "server/Dockerfile"
+      ],
+      "remaining": "Rehearsed locally in Docker only. Needs a host, a domain and an API key from the owner.",
+      "levels": {
+        "implemented": true,
+        "unitTested": true,
+        "integrationTested": true,
+        "nativeBuilt": false,
+        "deviceVerified": false,
+        "liveApiVerified": false,
+        "deployed": false,
+        "productionReady": false
+      }
+    },
+    {
+      "id": "account-recovery",
+      "name": "Collector account recovery without personal data",
+      "implementation": "Not started",
+      "verification": "Not started",
+      "deviceVerified": false,
+      "productionVerified": false,
+      "featureFlag": "economy",
+      "files": [
+        "docs/ACCOUNT_RECOVERY.md"
+      ],
+      "remaining": "Investigated; recommended a recovery code first. Needs the owner to decide whether accounts may become transferable.",
+      "levels": {
+        "implemented": false,
+        "unitTested": false,
+        "integrationTested": false,
+        "nativeBuilt": false,
+        "deviceVerified": false,
+        "liveApiVerified": false,
+        "deployed": false,
+        "productionReady": false
+      }
     },
     {
       "id": "native-builds",
       "name": "iOS and Android native builds (EAS)",
-      "implementation": "Not started",
-      "verification": "Not started",
+      "implementation": "In development",
+      "verification": "Blocked",
       "deviceVerified": false,
       "productionVerified": false,
       "featureFlag": null,
       "files": [
         "eas.json",
-        "app.json"
+        "app.json",
+        "docs/NATIVE_READINESS.md"
       ],
-      "remaining": "Needs Expo, Apple Developer and Google Play accounts."
+      "remaining": "expo prebuild generates both native projects cleanly. Compiling needs EAS (owner account) or a machine with the Android SDK and Xcode; the Android SDK download is blocked in the cloud build environment.",
+      "levels": {
+        "implemented": false,
+        "unitTested": false,
+        "integrationTested": false,
+        "nativeBuilt": false,
+        "deviceVerified": false,
+        "liveApiVerified": false,
+        "deployed": false,
+        "productionReady": false
+      }
     }
   ],
   "deployment": {
@@ -523,7 +927,7 @@
     "appPublished": false,
     "testFlight": false,
     "playInternalTesting": false,
-    "notes": "Nothing is deployed or published. docs/DEPLOYMENT.md describes the lowest-cost path."
+    "notes": "Nothing is deployed or published. deploy/staging/ is a rehearsed private staging kit; running it needs the owner's host, domain and API key."
   },
   "launchBlockers": [
     {
@@ -532,7 +936,7 @@
       "severity": "critical",
       "milestone": "internal-build",
       "ownerAction": "Create a key, set a workspace spend limit, choose a host",
-      "technicalAction": "Deploy server/ with a persistent volume (docs/DEPLOYMENT.md)",
+      "technicalAction": "Run deploy/staging/deploy.sh on the owner's host (rehearsed locally)",
       "status": "waiting on owner"
     },
     {
@@ -609,15 +1013,15 @@
     }
   ],
   "nextActions": [
-    "Owner: provide an API key and host; deploy server/ (docs/DEPLOYMENT.md)",
-    "Build a development client with EAS and run the device test script in docs/PROMPT4_REPORT.md",
-    "Tune the live scanner from device measurements",
-    "Run the benchmark on licensed photos and record the results",
-    "Add UI tests for showroom, season, customise and profile screens"
+    "Owner: choose a host and domain, create an API key with a workspace spend limit, then run deploy/staging/deploy.sh",
+    "Owner: build development clients with EAS (eas build --profile development) and run the device scripts in PROGRESS.md and docs/PROMPT5_REPORT.md",
+    "Measure redaction misses and scanner thresholds on real scenes; tune DEFAULT_LIVE_SCAN_CONFIG",
+    "Collect licensed photos per docs/benchmark-manifest.template.json, run --check, then the benchmark within the $2/day cap",
+    "Decide on account recovery (docs/ACCOUNT_RECOVERY.md)"
   ],
   "ownerDecisions": [
     {
-      "decision": "Merge the Prompt 4 integration PR into main",
+      "decision": "Merge the integration PR (#4, now including Prompt 5) into main",
       "why": "Merging is the owner's action"
     },
     {
@@ -639,6 +1043,18 @@
     {
       "decision": "AutoDB purchase (on hold)",
       "why": "Needs a sample evaluation, US coverage check and written licence first"
+    },
+    {
+      "decision": "Which feature groups to enable after the private alpha (crates, marketplace, seasons, social, subscriptions)",
+      "why": "They are off by default and need the owner's approval"
+    },
+    {
+      "decision": "Whether collector accounts may become transferable (recovery codes)",
+      "why": "Recovery without personal data makes accounts portable; see docs/ACCOUNT_RECOVERY.md"
+    },
+    {
+      "decision": "android.allowBackup",
+      "why": "Google backup currently includes the local garage database (no location); turning it off loses data on phone changes"
     }
   ]
 }

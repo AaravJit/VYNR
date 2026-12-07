@@ -61,6 +61,10 @@ cd server && node scripts/backup.ts ./backups 30
 
 It copies both SQLite files with `VACUUM INTO`, runs `PRAGMA integrity_check` on each copy, and prunes copies older than 30 days. Run it hourly from cron or the host's scheduler and copy the folder to object storage. Restore: stop the server, copy a checked backup over the state file, start it, and check `/health/ready`.
 
+### Private staging kit
+
+`deploy/staging/` is a ready-to-use Docker Compose setup for one small VM: Caddy for HTTPS, the server with persistent SQLite, hourly checked backups, `deploy.sh` (backup first, automatic rollback if not ready) and `restore.sh`. It was rehearsed locally; see its README for the record. It defaults to `FEATURES=economy`.
+
 ### Low-cost hosting
 
 A single small instance with a 1 GB volume is enough for launch (for example a Fly.io shared-cpu-1x machine with a volume, or a Render starter service with a disk). Expect roughly the price of the smallest paid plan with a disk, plus model spend capped at $2 a day. Nothing has been deployed yet: choosing and paying for a host is the owner's decision.

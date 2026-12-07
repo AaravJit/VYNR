@@ -21,9 +21,12 @@ returns to the foreground. The reveal screen shows "Verified discovery #n",
 the VC earned and the collectible serial only after the server confirms.
 Manual and simulated identifications never claim.
 
-**Scanner.** Labelled non-vehicles (people, animals, bikes, signs and similar)
-and implausible shapes are rejected on the phone before any upload
-(`src/scanner/objectDetector.ts`). The existing gates, consent, allowance and
+**Scanner.** Objects that ML Kit confidently labels as food, plants, home goods
+or fashion, and shapes no car has (such as a standing person), are rejected on
+the phone before any upload (`src/scanner/objectDetector.ts`). *Correction
+(Prompt 5): an earlier version of this report said people, animals and bikes
+are rejected. Animals, bicycles, motorcycles and groups of people pass this
+filter; see docs/SCANNER_AUDIT.md.* The existing gates, consent, allowance and
 redaction checks are unchanged.
 
 **Reveal.** Rarity-specific haptic beats and glow (`src/domain/feedback.ts`),

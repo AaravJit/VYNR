@@ -1,5 +1,19 @@
 # Tasks
 
+## Prompt 5
+
+- [x] Idempotent claims with stored receipts; ClaimQueue race fixes; receipts persisted and reconciled after restart
+- [x] Photo replay protection across accounts and deletion; reward path audit
+- [x] "Confirmed discovery" wording that does not claim an in-person sighting
+- [x] Private-alpha feature defaults, disabled routes unreachable, worst-case spend settlement on unknown cost
+- [x] UI tests for showroom, season, customise, profile; scanner backgrounding; redaction failure paths
+- [x] Native readiness audit, scanner audit, staging kit with backups, restore and rollback, benchmark manifest tooling
+- [ ] Account recovery (owner decision, `docs/ACCOUNT_RECOVERY.md`)
+- [ ] Near-duplicate photo detection
+- [ ] UI tests for wishlist, watchlist and provenance; draw equipped cosmetics
+- [ ] EAS development builds and the Prompt 5 device script (owner accounts and hardware)
+- [ ] Staging deployment on an owner-chosen host; benchmark run with licensed photos
+
 ## Prompt 4
 
 - [x] Account bootstrap in the app and discovery claim with `recognitionId`
@@ -9,7 +23,7 @@
 - [x] Health/readiness, operator status, spend-ceiling startup guard, backups, crash reporting architecture, EAS profiles
 - [x] Benchmark negatives and launch metrics
 - [x] README rewrite, PROJECT_STATUS.json with schema, generator and drift test
-- [ ] UI tests for showroom, season, customise and profile
+- [x] UI tests for showroom, season, customise and profile (Prompt 5)
 - [ ] Draw equipped cosmetics in the garage and scanner
 - [ ] Account recovery across reinstalls (Sign in with Apple or Google)
 - [ ] Device run of the Prompt 4 test script (owner hardware and credentials)
