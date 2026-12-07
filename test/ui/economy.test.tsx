@@ -48,7 +48,7 @@ jest.mock('@/economy/runtime', () => {
   const { parseClientFeatures } = jest.requireActual('@/economy/flags');
   return {
     ...actual,
-    economy: new actual.EconomyRuntime({ endpoint: 'https://api.test', secrets, clientFeatures: parseClientFeatures(undefined), fetchImpl }),
+    economy: new actual.EconomyRuntime({ endpoint: 'https://api.test', secrets, clientFeatures: parseClientFeatures('economy,crates,marketplace,seasons,social,subscriptions,sharing'), fetchImpl }),
   };
 });
 
@@ -248,7 +248,7 @@ describe('verified discovery', () => {
     expect(getOutcome(arg.params.encounterId)).toBeTruthy();
     mockParams = { encounterId: arg.params.encounterId };
     await show('@/app/discovery/[encounterId]');
-    expect(await screen.findByText('VERIFIED DISCOVERY #1')).toBeTruthy();
+    expect(await screen.findByText('CONFIRMED DISCOVERY #1')).toBeTruthy();
     expect(screen.getByText('+25 VC')).toBeTruthy();
     expect(screen.getByText(/Collectible #12/)).toBeTruthy();
   });

@@ -5,6 +5,7 @@ import { AppState as RNAppState, Platform } from 'react-native';
 
 import { catalog } from '@/catalog';
 import { ExpoSqlDriver } from '@/db/expoDriver';
+import { MemoryClaimStorage, SqlClaimStorage } from '@/economy/claims';
 import { economy } from '@/economy/runtime';
 import { GAME_CONFIG } from '@/domain/config';
 import { appRecognitionConfig, type RecognitionConfig } from '@/recognition/config';
@@ -32,13 +33,23 @@ export function createAppStore(): AppStore {
 export function AppProvider({ children, store: injected }: { children: ReactNode; store?: AppStore }) {
   const [store] = useState(() => injected ?? createAppStore());
   useEffect(() => {
-    void store.init();
+    // Claims and receipts live in the app database. If it could not open, they are kept in memory
+    // for this session rather than blocking discoveries.
+    void store.init().then(() => {
+      const driver = store.getDriver();
+      economy.claims.attach(driver ? new SqlClaimStorage(driver) : new MemoryClaimStorage());
+    });
   }, [store]);
   useEffect(() => {
     // The collector account is created up front (anonymous, no personal data) so the first
     // cloud answer can already carry a recognitionId. Failure only means no server rewards yet.
-    void economy.start().then(() => {
-      if (economy.has('economy')) economy.account.ensure().catch(() => undefined);
+    // After a restart, unsent claims are resent (the server replays receipts for ones that had
+    // succeeded) and stored receipts are checked against the server.
+    void economy.start().then(async () => {
+      if (!economy.has('economy')) return;
+      await economy.account.ensure().catch(() => undefined);
+      await economy.claims.flush();
+      await economy.claims.reconcile();
     });
     const sub = RNAppState.addEventListener('change', (s) => {
       if (s === 'active' && economy.has('economy')) void economy.claims.flush();

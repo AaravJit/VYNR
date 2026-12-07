@@ -37,7 +37,7 @@ export default function CollectionHub() {
               </Txt>
             </Panel>
             <View style={{ flexDirection: 'row', gap: space.sm }}>
-              <StatTile label="VERIFIED" value={String(m.stats.discoveries)} sub="discoveries" />
+              <StatTile label="CONFIRMED" value={String(m.stats.discoveries)} sub="discoveries" />
               <StatTile label="OWNED" value={String(m.stats.owned)} sub={`${m.stats.ownedDistinctMakes} makes`} />
               <StatTile label="CATALOG" value={`${m.stats.distinctVehicles}/${m.stats.catalogSize}`} sub="found" />
             </View>

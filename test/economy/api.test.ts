@@ -1,6 +1,6 @@
 import { AccountSession, type SecretStore, TOKEN_KEY } from '@/economy/account';
 import { EconomyApi, EconomyApiError, economyMessage } from '@/economy/api';
-import { CLAIM_WINDOW_MS, ClaimQueue, isRecognitionId } from '@/economy/claims';
+import { CLAIM_WINDOW_MS, ClaimQueue, isRecognitionId, MemoryClaimStorage } from '@/economy/claims';
 import { featureEnabled, parseClientFeatures, resolveEconomyEndpoint } from '@/economy/flags';
 
 const TOKEN = 'T'.repeat(43);
@@ -98,7 +98,7 @@ describe('discovery claims', () => {
     const f = fakeFetch(handler);
     const api = new EconomyApi({ baseUrl: 'https://api.example', token: () => TOKEN, fetchImpl: f.impl });
     const forgot = jest.fn(async () => undefined);
-    const q = new ClaimQueue(secrets, () => api, async () => TOKEN, forgot, () => now.t);
+    const q = new ClaimQueue(secrets, () => api, async () => TOKEN, forgot, () => now.t, new MemoryClaimStorage());
     return { q, f, secrets, forgot, now };
   }
 
@@ -149,13 +149,16 @@ describe('discovery claims', () => {
 
 describe('feature flags', () => {
   it('shows a feature only when both the server and the build allow it', () => {
-    const all = parseClientFeatures(undefined);
+    const all = parseClientFeatures('economy,crates,marketplace,seasons,social,subscriptions,sharing');
     expect(featureEnabled('marketplace', ['economy', 'marketplace'], all)).toBe(true);
     expect(featureEnabled('marketplace', ['marketplace'], all)).toBe(false);
     expect(featureEnabled('marketplace', null, all)).toBe(false);
     expect(featureEnabled('marketplace', ['economy', 'marketplace'], parseClientFeatures('economy,crates'))).toBe(false);
     expect(featureEnabled('sharing', null, all)).toBe(true);
     expect([...parseClientFeatures('economy, bogus ,crates')]).toEqual(['economy', 'crates']);
+    // Private alpha: an unconfigured build shows only the core economy and sharing.
+    expect([...parseClientFeatures(undefined)]).toEqual(['economy', 'sharing']);
+    expect(featureEnabled('crates', ['economy', 'crates'], parseClientFeatures(undefined))).toBe(false);
   });
 
   it('uses the recognition server for the economy unless told otherwise, and never plain http in release', () => {

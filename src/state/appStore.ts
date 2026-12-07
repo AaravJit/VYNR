@@ -61,6 +61,7 @@ export class AppStore {
   private state: AppState;
   private listeners = new Set<Listener>();
   private repo: GameRepository | null = null;
+  private driver: SqlDriver | null = null;
   private game: GameService | null = null;
   private readonly clock: Clock;
 
@@ -94,6 +95,9 @@ export class AppStore {
 
   getState = (): AppState => this.state;
 
+  /** The open, migrated database, or null before init or if it failed. */
+  getDriver = (): SqlDriver | null => this.driver;
+
   private set(next: AppState) {
     this.state = next;
     for (const l of this.listeners) l();
@@ -108,6 +112,7 @@ export class AppStore {
     try {
       const driver = await this.deps.openDriver();
       await migrate(driver);
+      this.driver = driver;
       this.repo = new GameRepository(driver);
       this.game = new GameService(this.repo, this.deps.catalog, this.deps.config, this.deps.newId, this.clock);
       await this.game.init();

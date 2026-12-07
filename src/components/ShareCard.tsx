@@ -85,7 +85,7 @@ export function ShareCard({ card, format, ref }: { card: ShareCardModel; format:
           {card.collector}
         </Txt>
         <Txt variant="label" color={colors.textFaint} style={{ fontSize: 9 }}>
-          {card.simulated ? 'SIMULATED · DEV BUILD' : card.verified ? `VERIFIED · ${card.spotted.toUpperCase()}` : card.spotted.toUpperCase()}
+          {card.simulated ? 'SIMULATED · DEV BUILD' : card.verified ? `CONFIRMED · ${card.spotted.toUpperCase()}` : card.spotted.toUpperCase()}
         </Txt>
       </View>
     </View>

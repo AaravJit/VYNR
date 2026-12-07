@@ -201,18 +201,20 @@ export default function Discovery() {
 }
 
 /**
- * Whether the server verified this discovery. Server rewards (VC, collectible,
- * verified discovery number) appear only after the server accepted the claim;
- * local XP is always shown above.
+ * Whether the server confirmed this discovery. Server rewards (VC, collectible,
+ * discovery number) appear only after the server accepted the claim; local XP
+ * is always shown above. "Confirmed" means the server's model recognised this
+ * car in a photo from this account. It is not proof that the player saw the car
+ * in person, and the copy says so.
  */
 function VerificationPanel({ encounterId, hasVehicle, simulated }: { encounterId: string; hasVehicle: boolean; simulated: boolean }) {
   const claim = useClaimState(encounterId);
   if (!hasVehicle || simulated || !claim) return null;
   if (claim.kind === 'pending') {
     return (
-      <Panel style={styles.verify} accessibilityLabel="Verifying discovery with VYNR">
+      <Panel style={styles.verify} accessibilityLabel="Confirming discovery with VYNR">
         <Txt variant="label" color={colors.textMuted}>
-          VERIFYING WITH VYNR…
+          CONFIRMING WITH VYNR…
         </Txt>
       </Panel>
     );
@@ -222,7 +224,10 @@ function VerificationPanel({ encounterId, hasVehicle, simulated }: { encounterId
     return (
       <Panel bracket={colors.blue} style={styles.verify}>
         <Txt variant="label" color={colors.blue}>
-          {c.number ? `VERIFIED DISCOVERY #${c.number}` : 'VERIFIED DISCOVERY'}
+          {c.number ? `CONFIRMED DISCOVERY #${c.number}` : 'CONFIRMED DISCOVERY'}
+        </Txt>
+        <Txt variant="small" color={colors.textMuted}>
+          VYNR recognised this car in your photo. This confirms the car, not where or when you saw it.
         </Txt>
         <View style={styles.line}>
           <Txt variant="small" color={colors.textMuted} style={{ flex: 1 }}>
@@ -243,8 +248,12 @@ function VerificationPanel({ encounterId, hasVehicle, simulated }: { encounterId
       : claim.code === 'not_supported_by_recognition'
         ? 'The vehicle you chose differs from what the photo showed, so it is logged on this phone without server rewards.'
         : claim.code === 'claim_expired'
-          ? 'The identification expired before it could be verified. The sighting stays on this phone.'
-          : 'VYNR could not verify this discovery. The sighting stays on this phone.';
+          ? 'The identification expired before it could be confirmed. The sighting stays on this phone.'
+          : claim.code === 'duplicate_image'
+            ? 'This exact photo was already used for a discovery, so it earns nothing more. The sighting stays on this phone.'
+            : claim.code === 'not_on_server'
+              ? 'This discovery is no longer on your collector account. The sighting stays on this phone.'
+              : 'VYNR could not confirm this discovery. The sighting stays on this phone.';
   return (
     <Panel style={styles.verify}>
       <Txt variant="label" color={colors.textMuted}>

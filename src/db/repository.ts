@@ -289,7 +289,7 @@ export class GameRepository {
       'SELECT photo_uri FROM encounters WHERE photo_uri IS NOT NULL',
     );
     await this.db.transaction(async (tx) => {
-      for (const t of ['encounters', 'xp_ledger', 'contracts', 'awards', 'recognition_usage', 'settings', 'player']) {
+      for (const t of ['encounters', 'xp_ledger', 'contracts', 'awards', 'recognition_usage', 'settings', 'player', 'pending_claims', 'discovery_receipts']) {
         await tx.run(`DELETE FROM ${t}`);
       }
     });

@@ -78,6 +78,24 @@ export const MIGRATIONS: { version: number; name: string; sql: string }[] = [
       ALTER TABLE encounters ADD COLUMN intel TEXT;
     `,
   },
+  {
+    version: 3,
+    name: 'discovery claim queue and receipts',
+    sql: `
+      CREATE TABLE IF NOT EXISTS pending_claims (
+        encounter_id TEXT PRIMARY KEY,
+        recognition_id TEXT NOT NULL,
+        vehicle_id TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS discovery_receipts (
+        encounter_id TEXT PRIMARY KEY,
+        discovery_id TEXT NOT NULL,
+        receipt_json TEXT NOT NULL,
+        verified_at INTEGER NOT NULL
+      );
+    `,
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1]!.version;

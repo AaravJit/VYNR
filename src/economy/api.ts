@@ -123,6 +123,7 @@ export class EconomyApi {
   // ── Discovery and inventory ──
   claimDiscovery = (recognitionId: string, vehicleId: string) =>
     this.request<DiscoveryClaim>('POST', '/v1/discoveries', { body: { recognitionId, vehicleId } });
+  discoveries = () => this.request<{ id: string; vehicleId: string; first: number; rewardVc: number; xp: number; createdAt: number }[]>('GET', '/v1/discoveries');
   inventory = () => this.request<Collectible[]>('GET', '/v1/inventory');
   scrap = (collectibleId: string, key: string) =>
     this.request<{ refund: number; balance: number }>('POST', `/v1/collectibles/${enc(collectibleId)}/scrap`, { key, body: {} });
@@ -222,6 +223,8 @@ export function economyMessage(e: unknown): string {
     claim_expired: 'This identification is too old to register. Scan the car again.',
     not_supported_by_recognition: 'The vehicle you chose does not match what was recognised.',
     recognition_not_found: 'This identification could not be verified.',
+    duplicate_image: 'This photo was already used for a discovery. Scan the car again.',
+    not_on_server: 'This discovery is no longer on your collector account.',
   };
   return map[e.code] ?? (e.status >= 500 ? 'VYNR is having trouble right now.' : 'That did not work. Try again.');
 }

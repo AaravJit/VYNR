@@ -6,6 +6,7 @@ import { LevelPanel } from '@/components/game';
 import { Icon } from '@/components/Icon';
 import { Button, Divider, Panel, ProgressBar, Screen, SectionHeader, StatTile, Txt } from '@/components/ui';
 import type { Settings } from '@/db/repository';
+import { economy } from '@/economy/runtime';
 import { sanitizeUsername } from '@/services/gameService';
 import { shareExport } from '@/services/exportService';
 import { recognitionConfig, useAppState, useAppStore, useHaptics } from '@/state/AppProvider';
@@ -94,6 +95,8 @@ export default function Profile() {
             setBusy('delete');
             try {
               await store.deleteAllData();
+              // Local claim receipts went with the database; drop the in-memory copies too.
+              await economy.claims.clearLocal().catch(() => undefined);
               haptics.warning();
             } finally {
               setBusy(null);

@@ -133,6 +133,8 @@ export interface DiscoveryClaim {
   collectible: Collectible | null;
   /** This account's nth verified discovery (1-based). */
   number?: number;
+  /** The server returned the stored receipt of an earlier, identical claim (a retry). */
+  replayed?: boolean;
 }
 
 export interface CrateOpening {

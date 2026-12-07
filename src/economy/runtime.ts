@@ -47,6 +47,7 @@ export class EconomyRuntime {
       return this.api;
     };
     this.account = new AccountSession(opts.secrets, api);
+    // Claim storage is attached once the app database is open (AppProvider).
     this.claims = new ClaimQueue(opts.secrets, api, () => this.account.ensure(), () => this.account.forget());
     this.configState = this.api ? { kind: 'loading' } : { kind: 'off' };
   }
