@@ -9,11 +9,11 @@ VYNR is a camera-first car-spotting and collection game for iOS and Android. Poi
 | | |
 | --- | --- |
 | **Product** | A premium automotive intelligence and collection app with subtle open-world game influences. Original brand, original art, original sounds. |
-| **Vision** | Turn everyday streets into a collection: every real car you spot becomes a verified discovery, with honest vehicle facts and clearly fictional game flavour. |
+| **Vision** | Turn everyday streets into a collection: every real car you spot becomes a confirmed discovery, with honest vehicle facts and clearly fictional game flavour. |
 | **Audience** | Car enthusiasts and casual spotters, 13+, who enjoy collecting and sharing finds. |
 | **Core loop** | Open app → point camera at a vehicle → automatic recognition → discovery reveal → register vehicle → earn progression → share discovery → continue scanning. |
 | **Platforms** | iOS and Android (Expo / React Native). A web build exists only for previews. |
-| **Phase** | Pre-beta. The code for the internal development build is complete; **nothing has run on a physical device, against the live AI API, or on deployed infrastructure.** |
+| **Phase** | Private alpha hardening. The code is ready for a device-testable private alpha. **Nothing has run on a physical device, against the live AI API, or on deployed infrastructure.** |
 
 VYNR never provides real vehicle security information. Tracker and alarm "intel" is procedurally generated game flavour, labelled as simulated, and identical across cars with the same seed (see [docs/INTEL.md](docs/INTEL.md)). It never reads plates and never interacts with vehicles.
 
@@ -21,12 +21,13 @@ VYNR never provides real vehicle security information. Tracker and alarm "intel"
 
 | Item | State |
 | --- | --- |
-| Last verified update | 6 December 2026 |
-| Active development branch | `claude/project-thread-u50xio` (Prompt 4; contains all of `integration/prompt3`) |
+| Last verified update | 7 December 2026 |
+| Active development branch | `claude/project-thread-u50xio` (Prompts 4 and 5; contains all of `integration/prompt3`) |
 | Latest relevant commit | See `sourceRevision` in [`PROJECT_STATUS.json`](PROJECT_STATUS.json) (written by `npm run status:update` from the commit the tests ran on) |
+| Native build compiled | **No** (`expo prebuild` passes; the Android SDK is not downloadable here and iOS needs macOS) |
 | Tested on physical devices | **No** |
 | Production recognition tested | **No** (no API key has been provided; only a fake provider has been exercised) |
-| Backend deployed | **No** |
+| Backend deployed | **No** (a private staging kit in `deploy/staging/` was rehearsed locally in Docker only) |
 | App published (App Store, Play, TestFlight, internal testing) | **No** |
 
 ### Pull requests
@@ -36,7 +37,7 @@ VYNR never provides real vehicle security information. Tracker and alarm "intel"
 | #1 | `vynr-mvp` → `main` | Open, superseded | Original MVP. Frozen; carried into #3. |
 | #2 | `claude/project-thread-vo32rz` → `vynr-mvp` | Draft, superseded | Phase 2 (design, specs, redaction, cost controls). Frozen; base of #3. |
 | #3 | `integration/prompt3` → `main` | Draft, superseded | Prompt 3: live scanning and the server economy. Fully contained in the Prompt 4 PR. |
-| #4 | `claude/project-thread-u50xio` → `main` | Draft | Everything in #3 plus the client economy, verified discoveries, share cards, ops, and this README. |
+| #4 | `claude/project-thread-u50xio` → `main` | Draft | Everything in #3 plus Prompt 4 (client economy, server-confirmed discoveries, share cards, ops, this README) and Prompt 5 (private-alpha hardening). |
 | #5 | `claude/docs-status-u50xio` → `main` | Draft | Only `README.md` and `PROJECT_STATUS.json`, so `main` describes the real state before the integration is approved. |
 
 Nothing is merged into `main`. Merging is the owner's decision.
@@ -45,39 +46,91 @@ Nothing is merged into `main`. Merging is the owner's decision.
 
 Status terms: Not started · In development · Backend only · Client only · Implemented · Automated tests passed · Physical device verified · Production verified · Blocked · Deferred. "Backend only" in the verification column means the server side is tested but the client screen has no automated UI test. **No feature is device or production verified yet.**
 
+**Private alpha defaults.** The server's `FEATURES` defaults to `economy`, and the app's `EXPO_PUBLIC_FEATURES` defaults to `economy,sharing`. Crates, the showroom, the market, seasons, public social features and subscriptions are off. The API refuses them with `404 feature_disabled` even to direct requests, until the owner enables them.
+
 | Feature | Implementation status | Verification status | Relevant files | Remaining work |
 | --- | --- | --- | --- | --- |
 | Automatic live scanner (no shutter) | Implemented | Automated tests passed | `src/scanner/`, `src/app/(tabs)/index.tsx` | Run on a physical iPhone and Android phone; tune DEFAULT_LIVE_SCAN_CONFIG from measured cloud calls per discovery, heat and battery. |
-| On-device rejection of obvious non-vehicles | Implemented | Automated tests passed | `src/scanner/objectDetector.ts` | Confirm on device that ML Kit classification labels behave as documented; measure how many cloud calls it saves. |
+| On-device pre-filter for obvious non-vehicles (not vehicle detection) | Implemented | Automated tests passed | `src/scanner/objectDetector.ts` | It does not detect vehicles: animals, bicycles, motorcycles and groups of people pass it (docs/SCANNER_AUDIT.md). A licensed on-device vehicle classifier would cut wasted calls; needs device testing. |
 | Face and plate pixelation before upload (fail closed) | Implemented | Automated tests passed | `src/services/redaction.ts`, `src/services/imageService.ts`, `src/recognition/gated.ts` | Measure redaction recall on real street photos in a development build. |
 | Cloud recognition (Claude Haiku 5.5 with Sonnet 5.5 escalation) | Implemented | Automated tests passed | `server/src/providers/`, `server/src/app.ts` | Never called against the live API. Needs an API key on a deployed server, then the benchmark. |
 | Spend ceilings ($2/day), rate limits, duplicate cache | Implemented | Automated tests passed | `server/src/store.ts`, `server/src/app.ts`, `server/src/ops.ts` | Watch real spend through /v1/ops/status after deployment. |
 | Discovery reveal with rarity-specific motion, sound and haptics | Implemented | Automated tests passed | `src/app/discovery/[encounterId].tsx`, `src/domain/feedback.ts` | Judge the feel on a device; reduce-motion path is covered by code, not by a device check. |
 | Anonymous collector account with keychain/keystore token (flag `economy`) | Implemented | Automated tests passed | `src/economy/account.ts`, `src/economy/runtime.ts` | Verify expo-secure-store on devices. No account recovery: a lost token means a new account (documented). |
-| Server-verified discovery claims citing recognitionId (flag `economy`) | Implemented | Automated tests passed | `src/economy/claims.ts`, `src/app/identify.tsx`, `server/src/economy/store.ts` | End-to-end run against a deployed server with a real recognition. |
+| Server-confirmed discovery claims (idempotent, photo-replay resistant) (flag `economy`) | Implemented | Automated tests passed | `src/economy/claims.ts`, `server/src/economy/store.ts`, `server/test/hardening.test.ts`, `test/economy/claims.test.ts` | Run against a deployed server on a phone. Confirms the car in a photo, not an in-person sighting. Near-duplicate photos (re-encoded or re-photographed) are not caught by the byte hash; measure with the benchmark. |
 | Discovery share cards (9:16 and 1:1) (flag `sharing`) | Implemented | Automated tests passed | `src/share/card.ts`, `src/components/ShareCard.tsx`, `src/app/share/[encounterId].tsx` | Image capture (react-native-view-shot) and the share sheet need a development build; only the card model and privacy allowlist are tested. |
 | XP, levels, contracts, local achievements | Implemented | Automated tests passed | `src/domain/`, `src/db/` | None for launch. |
 | Curated catalog and Wikipedia-derived specs (CC BY-SA 4.0) | Implemented | Automated tests passed | `src/catalog/`, `data/specs.json` | Human review of spec records against manufacturer material. |
 | Fictional, seeded street intel (never real security data) | Implemented | Automated tests passed | `src/domain/intel.ts`, `docs/INTEL.md` | None. |
 | Wallet and transaction history (flag `economy`) | Implemented | Automated tests passed | `src/app/economy/wallet.tsx`, `server/src/economy/store.ts` | Device check. |
 | Garage albums and manufacturer collection progress (flag `economy`) | Implemented | Automated tests passed | `src/app/economy/albums.tsx`, `src/economy/albums.ts` | Device check. |
-| Crates with published odds, pity, accessible reveal, interrupted-opening recovery (flag `crates`) | Implemented | Automated tests passed | `src/app/economy/crates.tsx`, `src/app/economy/open.tsx`, `server/src/economy/` | Legal review of earned-only crates (loot-box rules) before public launch. |
-| Deterministic showroom (flag `crates`) | Implemented | Backend only | `src/app/economy/showroom.tsx` | Server is tested; the client screen has no automated UI test yet. |
-| Marketplace browsing, listing, buying, cancelling (flag `marketplace`) | Implemented | Automated tests passed | `src/app/economy/market.tsx`, `src/app/economy/collectible/[id].tsx` | Device check; moderation tooling for reports. |
-| Wishlist and watchlist (flag `marketplace`) | Implemented | Backend only | `src/app/economy/market.tsx`, `src/app/vehicle/[vehicleId].tsx` | Server is tested; no client UI test for toggling. |
+| Crates with published odds, pity, accessible reveal, interrupted-opening recovery (flag `crates`) | Implemented | Automated tests passed | `src/app/economy/crates.tsx`, `src/app/economy/open.tsx`, `server/src/economy/` | Off by default in the private alpha (FEATURES=economy). Legal review of earned-only crates (loot-box rules) before public launch. |
+| Deterministic showroom (flag `crates`) | Implemented | Automated tests passed | `src/app/economy/showroom.tsx` | Off in the private alpha (crates flag). Device check. |
+| Marketplace browsing, listing, buying, cancelling (flag `marketplace`) | Implemented | Automated tests passed | `src/app/economy/market.tsx`, `src/app/economy/collectible/[id].tsx` | Off by default in the private alpha (FEATURES=economy). Device check; moderation tooling for reports. |
+| Wishlist and watchlist (flag `marketplace`) | Implemented | Backend only | `src/app/economy/market.tsx`, `src/app/vehicle/[vehicleId].tsx` | Off by default in the private alpha (FEATURES=economy). Server is tested; no client UI test for toggling. |
 | Vehicle provenance (owners by public handle only) (flag `economy`) | Implemented | Backend only | `src/app/economy/collectible/[id].tsx` | Server tested for privacy; client screen has no UI test. |
-| Season track and server achievements (flag `seasons`) | Implemented | Backend only | `src/app/economy/season.tsx` | Client screen has no UI test. |
-| Cosmetic customisation (flag `economy`) | Implemented | Backend only | `src/app/economy/customise.tsx` | Client screen has no UI test; cosmetics are not yet rendered in the garage or scanner. |
-| Public collector profiles, report and block (flag `social`) | Implemented | Backend only | `src/app/economy/profile.tsx` | Client screen has no UI test; operator moderation queue not built. |
-| VYNR Black entitlement-aware interface (flag `subscriptions`) | Implemented | Blocked | `src/app/economy/black.tsx`, `server/src/economy/billing.ts` | Needs App Store and Play products, App Store Server API key and Google service account, then verifiers. Purchase is never offered until then. |
+| Season track and server achievements (flag `seasons`) | Implemented | Automated tests passed | `src/app/economy/season.tsx` | Seasons off in the private alpha; achievements available. Device check. |
+| Cosmetic customisation (flag `social`) | Implemented | Automated tests passed | `src/app/economy/customise.tsx` | Equipping needs the social group, so customisation is hidden in the private alpha. Draw equipped cosmetics in the garage and scanner. |
+| Public collector profiles, report and block (flag `social`) | Implemented | Backend only | `src/app/economy/profile.tsx` | Off by default in the private alpha (FEATURES=economy). Client screen has no UI test; operator moderation queue not built. |
+| VYNR Black entitlement-aware interface (flag `subscriptions`) | Implemented | Blocked | `src/app/economy/black.tsx`, `server/src/economy/billing.ts` | Off by default in the private alpha (FEATURES=economy). Needs App Store and Play products, App Store Server API key and Google service account, then verifiers. Purchase is never offered until then. |
 | Account deletion and data export (local and server) (flag `economy`) | Implemented | Automated tests passed | `src/app/economy/profile.tsx`, `src/app/(tabs)/profile.tsx`, `server/src/economy/store.ts` | Privacy policy text and store forms. |
 | Health, readiness, operator status (latency, escalation, spend), config checks | Implemented | Automated tests passed | `server/src/ops.ts`, `server/src/app.ts` | Wire an uptime check to /health/ready after deployment. |
 | Checked SQLite backups and restore | Implemented | Automated tests passed | `server/src/backup.ts`, `server/scripts/backup.ts` | Schedule hourly on the host and copy off-box; test a restore on the real host. |
 | Crash reporting architecture (scrubbed, local sink) | Implemented | Automated tests passed | `src/services/crashReporting.ts` | Owner to choose a provider (for example Sentry); implement CrashSink for it. |
 | Recognition accuracy benchmark harness | Implemented | Automated tests passed | `server/scripts/benchmark.ts`, `docs/BENCHMARK.md` | Never run on real photos. Needs ~300 licensed photos and an API key. |
-| iOS and Android native builds (EAS) | Not started | Not started | `eas.json`, `app.json` | Needs Expo, Apple Developer and Google Play accounts. |
+| Discovery receipts kept on the phone and reconciled after restarts (flag `economy`) | Implemented | Automated tests passed | `src/economy/claims.ts`, `src/db/migrations.ts`, `test/economy/claims.test.ts` | Device check of kill-and-reopen during a claim (docs/PROMPT5_REPORT.md). |
+| Private alpha feature defaults (core economy only), enforced by the API | Implemented | Automated tests passed | `server/src/config.ts`, `src/economy/flags.ts`, `server/test/hardening.test.ts` | Owner decides when to enable each further group. |
+| Private staging deployment kit (HTTPS, persistent SQLite, backups, restore, rollback) | Implemented | Automated tests passed | `deploy/staging/`, `server/Dockerfile` | Rehearsed locally in Docker only. Needs a host, a domain and an API key from the owner. |
+| Collector account recovery without personal data (flag `economy`) | Not started | Not started | `docs/ACCOUNT_RECOVERY.md` | Investigated; recommended a recovery code first. Needs the owner to decide whether accounts may become transferable. |
+| iOS and Android native builds (EAS) | In development | Blocked | `eas.json`, `app.json`, `docs/NATIVE_READINESS.md` | expo prebuild generates both native projects cleanly. Compiling needs EAS (owner account) or a machine with the Android SDK and Xcode; the Android SDK download is blocked in the cloud build environment. |
 
-Features that depend on missing credentials or are not ready are controlled by flags: the server's `FEATURES` variable and the app's `EXPO_PUBLIC_FEATURES`. A feature appears only when both allow it; otherwise the screen says "Not available yet" and makes no requests. VYNR Black never offers a purchase until the server reports billing as configured.
+### Verification levels
+
+The levels are separate:
+
+- **Unit tested:** logic with mocks.
+- **Integration tested:** real SQLite, the real HTTP server, rendered screens or the Docker staging rehearsal, with fakes only at external services.
+- **Native built, device verified, live API verified, deployed and production ready:** each requires that the real check happened. None has.
+
+`test/projectStatus.test.ts` fails if any of the last five is set without being recorded.
+
+| Feature | Implemented | Unit tested | Integration tested | Native built | Device verified | Live API verified | Deployed | Production ready |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Automatic live scanner (no shutter) | Yes | Yes | Yes | No | No | No | No | No |
+| On-device pre-filter for obvious non-vehicles (not vehicle detection) | Yes | Yes | No | No | No | No | No | No |
+| Face and plate pixelation before upload (fail closed) | Yes | Yes | No | No | No | No | No | No |
+| Cloud recognition (Claude Haiku 5.5 with Sonnet 5.5 escalation) | Yes | Yes | Yes | No | No | No | No | No |
+| Spend ceilings ($2/day), rate limits, duplicate cache | Yes | Yes | Yes | No | No | No | No | No |
+| Discovery reveal with rarity-specific motion, sound and haptics | Yes | Yes | Yes | No | No | No | No | No |
+| Anonymous collector account with keychain/keystore token | Yes | Yes | Yes | No | No | No | No | No |
+| Server-confirmed discovery claims (idempotent, photo-replay resistant) | Yes | Yes | Yes | No | No | No | No | No |
+| Discovery share cards (9:16 and 1:1) | Yes | Yes | No | No | No | No | No | No |
+| XP, levels, contracts, local achievements | Yes | Yes | Yes | No | No | No | No | No |
+| Curated catalog and Wikipedia-derived specs (CC BY-SA 4.0) | Yes | Yes | Yes | No | No | No | No | No |
+| Fictional, seeded street intel (never real security data) | Yes | Yes | Yes | No | No | No | No | No |
+| Wallet and transaction history | Yes | Yes | Yes | No | No | No | No | No |
+| Garage albums and manufacturer collection progress | Yes | Yes | Yes | No | No | No | No | No |
+| Crates with published odds, pity, accessible reveal, interrupted-opening recovery | Yes | Yes | Yes | No | No | No | No | No |
+| Deterministic showroom | Yes | Yes | Yes | No | No | No | No | No |
+| Marketplace browsing, listing, buying, cancelling | Yes | Yes | Yes | No | No | No | No | No |
+| Wishlist and watchlist | Yes | Yes | No | No | No | No | No | No |
+| Vehicle provenance (owners by public handle only) | Yes | Yes | No | No | No | No | No | No |
+| Season track and server achievements | Yes | Yes | Yes | No | No | No | No | No |
+| Cosmetic customisation | Yes | Yes | Yes | No | No | No | No | No |
+| Public collector profiles, report and block | Yes | Yes | No | No | No | No | No | No |
+| VYNR Black entitlement-aware interface | Yes | No | No | No | No | No | No | No |
+| Account deletion and data export (local and server) | Yes | Yes | Yes | No | No | No | No | No |
+| Health, readiness, operator status (latency, escalation, spend), config checks | Yes | Yes | Yes | No | No | No | No | No |
+| Checked SQLite backups and restore | Yes | Yes | Yes | No | No | No | No | No |
+| Crash reporting architecture (scrubbed, local sink) | Yes | Yes | No | No | No | No | No | No |
+| Recognition accuracy benchmark harness | Yes | Yes | No | No | No | No | No | No |
+| Discovery receipts kept on the phone and reconciled after restarts | Yes | Yes | Yes | No | No | No | No | No |
+| Private alpha feature defaults (core economy only), enforced by the API | Yes | Yes | Yes | No | No | No | No | No |
+| Private staging deployment kit (HTTPS, persistent SQLite, backups, restore, rollback) | Yes | Yes | Yes | No | No | No | No | No |
+| Collector account recovery without personal data | No | No | No | No | No | No | No | No |
+| iOS and Android native builds (EAS) | No | No | No | No | No | No | No | No |
+
+Features that depend on missing credentials or are not ready are controlled by two flags: the server's `FEATURES` variable and the app's `EXPO_PUBLIC_FEATURES`. A feature appears only when both allow it. Otherwise the screen says "Not available yet" and makes no requests. VYNR Black never offers a purchase until the server reports billing as configured.
 
 ## Technology stack
 
@@ -148,6 +201,7 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/BACKEND.md](doc
 ├── README.md, PROJECT_STATUS.json     Authoritative overview and machine-readable status
 ├── CLAUDE.md, AGENTS.md               Rules for AI agents (product rules, authority, review policy, Expo rules)
 ├── PROGRESS.md, TASKS.md              Running log and task list
+├── deploy/staging/                    Private staging kit: Caddy HTTPS, compose, deploy/rollback, restore
 ├── app.json, eas.json                 Expo config (bundle id com.aaravjit.vynr) and EAS build profiles
 ├── src/
 │   ├── app/                           Screens (Expo Router)
@@ -178,23 +232,27 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/BACKEND.md](doc
 ├── scripts/                           build-specs, project-status (refreshes PROJECT_STATUS.json), asset generators
 ├── data/                              specs.json (CC BY-SA 4.0) and its licence
 └── docs/                              Architecture, backend, economy, privacy, threat model, deployment,
-                                       benchmark, design, data sources, Prompt 3 and 4 reports
+                                       benchmark (and manifest template), design, data sources, scanner audit,
+                                       native readiness, account recovery, Prompt 3, 4 and 5 reports
 ```
 
 ## Testing and verification
 
-Measured on 6 December 2026 in the cloud build environment (Linux, Node 22.23, no device, no simulator, no API key).
+Measured on 7 December 2026 in the cloud build environment (Linux, Node 22.23, Docker 29.9, no device, no simulator, no API key).
 
 | Check | Result |
 | --- | --- |
-| App tests | **308 app tests**, all passed (Jest) |
-| Server tests | **99 server tests**, all passed (`node:test`) |
+| App tests | **336 app tests**, all passed (Jest) |
+| Server tests | **118 server tests**, all passed (`node:test`) |
 | Type check | Passed (app and server, strict) |
 | Lint | Passed, 0 errors, 0 warnings |
 | iOS bundle | Passed (Hermes bundle via `expo export`). **Not a native build** |
 | Android bundle | Passed (Hermes bundle via `expo export`). **Not a native build** |
-| iOS native build | Not run (no Xcode or EAS credentials) |
-| Android native build | Not run (no Gradle toolchain or EAS credentials) |
+| Native project generation | Passed (`expo prebuild` for iOS and Android; permissions and autolinking checked; docs/NATIVE_READINESS.md) |
+| iOS native build | Not available (needs macOS and Xcode, or EAS) |
+| Android native build | Not available (the Android SDK download is blocked here; needs EAS or a local SDK) |
+| Staging rehearsal | Passed locally in Docker: HTTPS, readiness, operator-only status, disabled features, persistence, backups, restore, automatic rollback (deploy/staging/README.md) |
+| Dependency audit | Server 0 findings. App: 22 moderate (glob, minimatch) in Expo CLI and Jest tooling only; fixes need breaking upgrades |
 | Economy simulation | Passed: 90 days, 240 players, all invariants hold |
 | CI | GitHub Actions `CI` runs verify, spec freshness and bundle export on every PR; see the PR checks |
 | Device testing | **Not done** |
@@ -206,7 +264,8 @@ Measured on 6 December 2026 in the cloud build environment (Linux, Node 22.23, n
 Known limitations of the tests:
 
 - The scanner's native pieces (camera capture, ML Kit detectors and classifier labels) are mocked.
-- Showroom, season, customise and profile screens have no UI tests yet; their server endpoints are tested.
+- Market wishlist and watchlist toggles and the provenance screen have no UI tests yet; their server endpoints are tested.
+- The claim-queue race tests control timing with explicit promises; they prove the queue's logic, not SQLite or keychain timing on a phone.
 - Share card image capture is not tested (needs a native build); the card model and its privacy allowlist are.
 - The economy simulation is not bit-for-bit reproducible because ids are random; invariants are checked every run.
 
@@ -246,12 +305,12 @@ npx expo start                                   # development builds default to
 | Server (secret) | `OPS_TOKEN` | Optional operator token (32+ characters) for `/v1/ops/status` |
 | Server | `DAILY_SPEND_LIMIT_USD`, `MONTHLY_SPEND_LIMIT_USD` | Default 2 and 50. Above $2/day needs `SPEND_LIMIT_OWNER_APPROVED=yes` (owner approval) |
 | Server | `STATE_FILE`, `ECONOMY_STATE_FILE` | SQLite files on a persistent volume |
-| Server | `FEATURES` | Default `economy,crates,marketplace,seasons,social`; `subscriptions` stays off |
+| Server | `FEATURES` | Private alpha default `economy`. Other groups only with the owner's approval |
 | Server | `TRUST_PROXY`, `NODE_ENV` | Production requires `TRUST_PROXY` to be set explicitly |
 
 All server settings: [`server/.env.example`](server/.env.example).
 
-**Backend deployment.** One container (`server/Dockerfile`) with a persistent volume at `/app/data`, HTTPS in front, one instance. Check `GET /health` (liveness) and `GET /health/ready` (databases and economy invariants). Schedule `node scripts/backup.ts /app/backups` hourly and copy backups off the host. Lowest-cost options and the step-by-step are in `docs/DEPLOYMENT.md`. Nothing has been deployed.
+**Backend deployment.** Use `deploy/staging/` on one small VM: Caddy for HTTPS, the server container with a persistent volume, hourly checked backups, `deploy.sh` (backup first, automatic rollback) and `restore.sh`. It was rehearsed locally, not on a real host. In short: one container (`server/Dockerfile`) with a persistent volume at `/app/data`, HTTPS in front, one instance. Check `GET /health` (liveness) and `GET /health/ready` (databases and economy invariants). Schedule `node scripts/backup.ts /app/backups` hourly and copy backups off the host. Lowest-cost options and the step-by-step are in `docs/DEPLOYMENT.md`. Nothing has been deployed.
 
 **Database requirements.** SQLite 3 through Node's built-in `node:sqlite`; a persistent disk of a few hundred MB is enough for a beta. One writer only: move to Postgres before running more than one instance (docs/BACKEND.md).
 
@@ -269,21 +328,22 @@ Actual blockers, by priority:
 
 | Blocker | Severity | Owner action required | Technical action required | Status |
 | --- | --- | --- | --- | --- |
-| No Anthropic API key on a server (internal-build) | critical | Create a key, set a workspace spend limit, choose a host | Deploy server/ with a persistent volume (docs/DEPLOYMENT.md) | waiting on owner |
+| No Anthropic API key on a server (internal-build) | critical | Create a key, set a workspace spend limit, choose a host and domain | Run deploy/staging/deploy.sh (rehearsed locally) | waiting on owner |
 | Never run on a physical device (internal-build) | critical | Expo account; Apple Developer membership for iPhone installs | eas build --profile development, then the device test script | waiting on owner |
 | Redaction recall unmeasured on real photos (closed-beta) | critical | Provide or approve test photos | Run the device script and record misses | open |
-| Recognition accuracy unmeasured (closed-beta) | high | Provide ~300 licensed photos and approve the benchmark spend (within the $2/day ceiling across days) | node server/scripts/benchmark.ts manifest.json --out results.json | waiting on owner |
+| Recognition accuracy unmeasured (closed-beta) | high | Provide ~300 licensed photos and approve the benchmark spend (within the $2/day ceiling across days) | Fill docs/benchmark-manifest.template.json, run --check, then benchmark.ts --max-cost-usd 2 | waiting on owner |
+| No account recovery (closed-beta) | medium | Decide whether accounts may become transferable (docs/ACCOUNT_RECOVERY.md) | Recovery code, then optional passkeys | waiting on owner |
 | No published privacy policy or store privacy forms (closed-beta) | high | Publish a policy based on docs/PRIVACY.md | Link it in the app and store listings | waiting on owner |
 | Legal review of earned-only crates and subscription disclosures (public-mvp) | high | Get a legal review | Keep crates behind the crates flag until cleared | waiting on owner |
 | No App Store Connect or Play Console app (closed-beta) | high | Create both apps; confirm bundle id com.aaravjit.vynr | eas submit to TestFlight and Play internal testing | waiting on owner |
 | VYNR Black has no store products or verifiers (post-launch) | medium | Products, App Store Server API key, Google service account | Implement the verifiers; keep the subscriptions flag off until then | waiting on owner |
 | Repository has no licence (public-mvp) | low | Choose a licence | Add LICENSE | waiting on owner |
 
-Optional enhancements (not blockers): on-device vehicle classifier, Sign in with Apple or Google for account recovery, Postgres port, operator moderation queue and dashboards, rendering cosmetics in the garage and scanner, localisation, more catalog generations, AutoDB data (on hold pending the owner's evaluation).
+Optional enhancements (not blockers): on-device vehicle classifier (the current filter is not vehicle detection), perceptual near-duplicate detection, Postgres port, operator moderation queue and dashboards, rendering cosmetics in the garage and scanner, localisation, more catalog generations, AutoDB data (on hold pending the owner's evaluation).
 
 ## Roadmap
 
-1. **Internal development build.** Minimum: deployed server with an API key; development build on one iPhone and one Android phone; live scanning, redaction, recognition, registration, verified claim and share card working end to end; device test script passed.
+1. **Internal development build (private alpha).** Minimum: staging deployed with an API key (`deploy/staging/`); development build on one iPhone and one Android phone; live scanning, redaction, recognition, registration, verified claim and share card working end to end; device test script passed.
 2. **Closed beta.** Minimum: scanner thresholds tuned from device data; benchmark run and recorded; redaction recall measured; privacy policy published; TestFlight and Play internal testing; backups scheduled; crash-reporting provider chosen; economy flags on for testers.
 3. **Public MVP.** Minimum: legal review of crates and disclosures; store listings and ratings; accessibility pass with VoiceOver and TalkBack; spend monitoring and alerts; licence chosen.
 4. **Post-launch economy expansion.** VYNR Black with real store verifiers, seasonal and manufacturer crates through remote config, shareable public profile links, moderation tooling.
@@ -293,21 +353,66 @@ Optional enhancements (not blockers): on-device vehicle classifier, Sign in with
 
 **What VYNR is.** A camera-first car-spotting collection game (Expo SDK 58, React Native, TypeScript) with a small Node server that holds the AI key and runs a server-authoritative economy.
 
-**Where development stopped (6 December 2026).** Prompt 4 is implemented on `claude/project-thread-u50xio` (draft PR to `main`). It adds: account bootstrap with a keychain token; `recognitionId` from the cloud answer to a persisted, retried discovery claim; the full client economy on the existing server API, behind feature flags; share cards; rarity-specific reveals; on-device non-vehicle rejection; server health, readiness, operator status, config checks and backups; an expanded benchmark; crash-reporting architecture; this README and `PROJECT_STATUS.json`.
+**Where development stopped (7 December 2026).** Prompt 5 (private-alpha hardening) is on `claude/project-thread-u50xio`, draft PR #4 to `main`, on top of Prompt 4. Prompt 5 added:
+
+- idempotent discovery claims that replay the original receipt;
+- photo-replay resistance (`claimed_images`);
+- a durable claim queue in SQLite with receipts reconciled after restarts, and fixes for its races;
+- "Confirmed discovery" wording, which says it is not proof of an in-person sighting;
+- private-alpha feature defaults enforced by the API;
+- worst-case settlement of aborted model calls;
+- native config fixes and a prebuild check;
+- the remaining UI tests;
+- a scanner and redaction audit;
+- a staging kit rehearsed in Docker;
+- benchmark preparation with a $2 cost cap.
+
+See `docs/PROMPT5_REPORT.md`. Prompt 4 It adds: account bootstrap with a keychain token; `recognitionId` from the cloud answer to a persisted, retried discovery claim; the full client economy on the existing server API, behind feature flags; share cards; rarity-specific reveals; on-device non-vehicle rejection; server health, readiness, operator status, config checks and backups; an expanded benchmark; crash-reporting architecture; this README and `PROJECT_STATUS.json`.
 
 **Latest implementation.** Branch `claude/project-thread-u50xio`. PR #1, #2 and #3 are frozen and superseded; do not build on them.
 
-**Read first.** `CLAUDE.md` (non-negotiable product rules and authority), `PROJECT_STATUS.json`, `docs/PROMPT4_REPORT.md`, `docs/PROMPT3_REPORT.md`, `docs/BACKEND.md`, `docs/PRIVACY.md`, `AGENTS.md` (Expo rules).
+**Read first.** `CLAUDE.md` (non-negotiable product rules and authority), `PROJECT_STATUS.json`, `docs/PROMPT5_REPORT.md`, `docs/PROMPT4_REPORT.md`, `docs/PROMPT3_REPORT.md`, `docs/BACKEND.md`, `docs/PRIVACY.md`, `AGENTS.md` (Expo rules).
 
-**What works (automated tests only).** Live scan gating, redaction gates, recognition pipeline against a fake provider, local progression, all economy server operations and invariants, the economy client screens against a fake server, verified discovery claims, share card privacy, ops endpoints, backups and restore.
+**What works (automated tests and a local Docker rehearsal only).**
+
+- live scan gating and camera shutdown on backgrounding;
+- redaction gates, which fail closed;
+- the recognition pipeline against a fake provider;
+- local progression;
+- all economy server operations and invariants;
+- idempotent, replay-resistant discovery claims and the durable claim queue;
+- every economy client screen against a fake server;
+- share card privacy;
+- ops endpoints;
+- backups, restore and rollback in the staging kit.
 
 **What is unverified.** Everything on a physical device; the live Anthropic API; recognition accuracy; redaction recall; secure storage, haptics, share sheet and image capture on devices; deployment; store builds and purchases.
 
-**Established decisions (do not relitigate).** Expo Router + SQLite on the phone; Node + `node:sqlite` on the server, one instance; Haiku then Sonnet escalation; anonymous accounts with bearer tokens; discoveries must cite a server `recognitionId`; VC is earned only and never sold; subscribers get no odds, VC or market advantage; specs from Wikipedia under CC BY-SA 4.0 with attribution; confidence shown only as a band, never a percentage; original Dusk design (dark violet, pink/violet/blue, Inter Tight, glass).
+**Established decisions (do not relitigate).**
+
+- Expo Router + SQLite on the phone; Node + `node:sqlite` on the server, one instance.
+- Haiku first, with Sonnet escalation.
+- Anonymous accounts with bearer tokens.
+- Discoveries must cite a server `recognitionId`, claims are idempotent, and one photo backs one discovery.
+- A "confirmed" discovery means the car was recognised in a photo, not that it was seen in person.
+- The private alpha runs with `FEATURES=economy`.
+
+Also established: VC is earned only and never sold; subscribers get no odds, VC or market advantage; specs from Wikipedia under CC BY-SA 4.0 with attribution; confidence shown only as a band, never a percentage; original Dusk design (dark violet, pink/violet/blue, Inter Tight, glass).
 
 **Restrictions that must not change.** No real vehicle security data, ever. Faces and plates are blurred on the phone before anything leaves it, failing closed. No frame streaming; never loosen scan gates without owner approval. No secrets in `EXPO_PUBLIC_*`, the bundle, logs or fixtures. The $2/day spend ceiling stays unless the owner approves in writing. Never fabricate test results, screenshots, device checks or benchmark numbers. No Rockstar or other third-party assets.
 
-**Next development task.** Deploy the server with the owner's key, build a development client, run the device test script (`docs/PROMPT4_REPORT.md`), tune `DEFAULT_LIVE_SCAN_CONFIG` from measurements, then run the benchmark. In code: UI tests for showroom, season, customise and profile; render equipped cosmetics in the garage and scanner.
+**Next development task.**
+
+1. Owner: deploy `deploy/staging/` with a key and domain, and build development clients with EAS.
+2. Run the device scripts (PROGRESS.md and `docs/PROMPT5_REPORT.md`) and record redaction misses.
+3. Tune `DEFAULT_LIVE_SCAN_CONFIG`.
+4. Run the benchmark within the $2/day cap.
+
+In code:
+
+- a recovery code, if the owner approves (`docs/ACCOUNT_RECOVERY.md`);
+- perceptual near-duplicate detection, if the benchmark shows replays;
+- UI tests for wishlist, watchlist and provenance.
 
 **Needs explicit owner approval.** Merging any PR; buying anything or deploying paid infrastructure; creating or using credentials; raising the spend ceiling; enabling billing or publishing to stores; changing protected paths (`.github/`, `CLAUDE.md`, `AGENTS.md`, spend and quota config).
 
