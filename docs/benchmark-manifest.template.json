@@ -1,0 +1,138 @@
+[
+  {
+    "file": "photos/common-corolla-01.jpg",
+    "width": 1024,
+    "height": 683,
+    "make": "Toyota",
+    "model": "Corolla",
+    "generation": "E210",
+    "tags": [
+      "common"
+    ],
+    "source": "Own photo, <date>",
+    "license": "Owner"
+  },
+  {
+    "file": "photos/rare-nsx-01.jpg",
+    "width": 1024,
+    "height": 683,
+    "make": "Honda",
+    "model": "NSX",
+    "generation": "NC1",
+    "tags": [
+      "rare"
+    ],
+    "source": "<Wikimedia Commons URL>",
+    "license": "CC BY-SA 4.0, <author>"
+  },
+  {
+    "file": "photos/similar-911-991.jpg",
+    "width": 1024,
+    "height": 683,
+    "make": "Porsche",
+    "model": "911",
+    "generation": "991",
+    "tags": [
+      "similar-generation"
+    ],
+    "source": "Own photo, <date>",
+    "license": "Owner"
+  },
+  {
+    "file": "photos/modified-civic-01.jpg",
+    "width": 1024,
+    "height": 683,
+    "make": "Honda",
+    "model": "Civic",
+    "generation": null,
+    "tags": [
+      "modified"
+    ],
+    "source": "Own photo, <date>",
+    "license": "Owner"
+  },
+  {
+    "file": "photos/night-golf-01.jpg",
+    "width": 1024,
+    "height": 683,
+    "make": "Volkswagen",
+    "model": "Golf",
+    "generation": null,
+    "tags": [
+      "night"
+    ],
+    "source": "Own photo, <date>",
+    "license": "Owner"
+  },
+  {
+    "file": "photos/partial-rear-01.jpg",
+    "width": 1024,
+    "height": 683,
+    "make": "BMW",
+    "model": "3 Series",
+    "generation": null,
+    "tags": [
+      "partial",
+      "rear"
+    ],
+    "source": "Own photo, <date>",
+    "license": "Owner"
+  },
+  {
+    "file": "photos/no-vehicle-bicycle-01.jpg",
+    "width": 1024,
+    "height": 683,
+    "make": "",
+    "model": "",
+    "generation": null,
+    "expect": "no_vehicle",
+    "tags": [],
+    "source": "Own photo, <date>",
+    "license": "Owner"
+  },
+  {
+    "file": "photos/unknown-kitcar-01.jpg",
+    "width": 1024,
+    "height": 683,
+    "make": "<real make>",
+    "model": "<real model>",
+    "generation": null,
+    "expect": "unknown_vehicle",
+    "tags": [],
+    "source": "Own photo, <date>",
+    "license": "Owner"
+  },
+  {
+    "file": "photos/dup-corolla-01-recompressed.jpg",
+    "width": 1024,
+    "height": 683,
+    "make": "Toyota",
+    "model": "Corolla",
+    "generation": "E210",
+    "tags": [
+      "duplicate"
+    ],
+    "duplicateOf": "photos/common-corolla-01.jpg",
+    "source": "Re-encoded copy of common-corolla-01",
+    "license": "Owner"
+  },
+  {
+    "file": "photos/privacy-street-01.jpg",
+    "width": 1024,
+    "height": 683,
+    "make": "Ford",
+    "model": "Focus",
+    "generation": null,
+    "tags": [
+      "privacy",
+      "common"
+    ],
+    "privacy": [
+      "face",
+      "plate"
+    ],
+    "redacted": true,
+    "source": "Own photo, pixelated with the app's redaction, <date>",
+    "license": "Owner"
+  }
+]

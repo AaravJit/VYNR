@@ -74,6 +74,52 @@ Optional `expect` (default `"vehicle"`) adds negative cases:
 
 Tag photos with `night` or `modified` to get the per-condition rows below.
 
+### Categories (Prompt 5)
+
+`docs/benchmark-manifest.template.json` has one example entry per category.
+`COVERAGE_TARGETS` in `server/scripts/benchmark.ts` sets the minimum count for
+each category before its numbers are worth reporting:
+
+| Category | How to mark it | Target |
+| --- | --- | --- |
+| Common cars | tag `common` | 60 |
+| Rare cars | tag `rare` | 30 |
+| Look-alike generations (for example 911 991 and 992) | tag `similar-generation`, with `generation` set | 30 |
+| Modified cars | tag `modified` | 20 |
+| Night | tag `night` | 20 |
+| Partial vehicles | tag `partial` (add `rear` where it applies) | 20 |
+| Non-car objects (bicycles, motorcycles, animals, people, vans with car-like wraps) | `"expect": "no_vehicle"` | 30 |
+| Cars not in the catalog | `"expect": "unknown_vehicle"` | 20 |
+| Near-duplicate and replayed photos (re-encoded, cropped or re-photographed copies) | `"duplicateOf": "<file of the original>"` | 20 |
+| Privacy-sensitive scenes | `"privacy": ["face", "plate"]` and `"redacted": true` | 20 |
+
+- **Byte-identical replays** are refused by the server (`claimed_images`, tested in `server/test/hardening.test.ts`). The benchmark measures the harder case: near-duplicates, which a byte hash cannot catch.
+- **Privacy-sensitive photos** must be pixelated before they enter the set, because the benchmark sends images to the API. Redaction recall itself is measured on a phone, not here (docs/SCANNER_AUDIT.md).
+
+### Check before spending
+
+```bash
+cd server
+node scripts/benchmark.ts ../bench/manifest.json --check
+```
+
+`--check` is free and calls nothing. It reports:
+
+- missing files, sources or licences;
+- oversized images;
+- privacy photos not marked as redacted;
+- broken `duplicateOf` links;
+- coverage per category.
+
+A paid run refuses a manifest that has errors.
+
+### Cost cap
+
+The benchmark calls the API directly, so the server's spend ledger does not
+see it. `--max-cost-usd` (default **2**, the owner's daily development
+ceiling) stops the run before any photo whose worst-case cost would pass the
+cap. Spread a 300-photo set over several days if needed.
+
 ## Metrics
 
 `computeMetrics` in `server/scripts/benchmark.ts` produces, and `--out` saves:
@@ -82,6 +128,10 @@ Tag photos with `night` or `modified` to get the per-condition rows below.
 | --- | --- |
 | Make, model, generation accuracy | Share of `vehicle` photos with the right answer |
 | False-positive rate | Share of `no_vehicle` photos where a vehicle was detected |
+| False-negative rate | Share of `vehicle` photos where no vehicle was reported |
+| Rare, partial accuracy | Model accuracy on photos tagged `rare` or `partial` |
+| Look-alike generations | Generation accuracy on photos tagged `similar-generation` |
+| Near-duplicates accepted again | Share of `duplicateOf` photos identified (confidence at least 0.7) as the same car as their original, so they would earn again |
 | Unknown handling | Share of `unknown_vehicle` photos not forced into a catalog car |
 | Confident error rate | Share of answers shown as identified (confidence at least 0.7) that were wrong |
 | Modified and night accuracy | Model accuracy on photos tagged `modified` or `night` |
@@ -96,7 +146,8 @@ the owner has rights to. Do not fill this table from estimates.
 
 ```bash
 cd server
-ANTHROPIC_API_KEY=... node scripts/benchmark.ts ../bench/manifest.json --out ../bench/results.json
+node scripts/benchmark.ts ../bench/manifest.json --check
+ANTHROPIC_API_KEY=... node scripts/benchmark.ts ../bench/manifest.json --max-cost-usd 2 --out ../bench/results.json
 # Try a subset first (cost check):
 ANTHROPIC_API_KEY=... node scripts/benchmark.ts ../bench/manifest.json --limit 20
 # Compare without escalation:

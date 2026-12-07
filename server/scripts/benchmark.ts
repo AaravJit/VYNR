@@ -1,10 +1,14 @@
 // Real-photo recognition benchmark. See docs/BENCHMARK.md.
 //
-//   ANTHROPIC_API_KEY=... node scripts/benchmark.ts path/to/manifest.json [--limit 50] [--out results.json]
+//   node scripts/benchmark.ts path/to/manifest.json --check        (free: validates the manifest and its coverage)
+//   ANTHROPIC_API_KEY=... node scripts/benchmark.ts path/to/manifest.json [--limit 50] [--max-cost-usd 2] [--out results.json]
 //
 // Calls the paid API once per photo (twice when escalation triggers) with the
-// exact production prompt and settings. Prints a Markdown summary.
-import { readFileSync, writeFileSync } from 'node:fs';
+// exact production prompt and settings. Prints a Markdown summary. The run
+// stops before any photo whose worst-case cost would take it past
+// --max-cost-usd (default $2, the owner's daily development ceiling), because
+// it calls the API directly and so bypasses the server's spend ledger.
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
 import { loadConfig } from '../src/config.ts';
@@ -34,12 +38,88 @@ export interface BenchItem {
   /** Where the photo came from and its licence (you need the right to send it to a third-party API). */
   source: string;
   license: string;
+  /**
+   * For a near-duplicate (re-encoded, cropped, resized or re-photographed copy
+   * of another manifest photo): that photo's `file`. Byte-identical replays are
+   * blocked by the server's photo hash; near-duplicates are not, so the
+   * benchmark measures how often one would be accepted as the same car again.
+   */
+  duplicateOf?: string;
+  /** What privacy-sensitive content the original scene had. Such photos must already be redacted (`redacted: true`). */
+  privacy?: ('face' | 'plate')[];
+  /** True when faces and plates were pixelated before the photo entered the set. */
+  redacted?: boolean;
+}
+
+/** Tags with a meaning in the metrics and the coverage check. */
+export const BENCH_TAGS = ['common', 'rare', 'similar-generation', 'modified', 'night', 'partial', 'rear', 'rebadge', 'multiple', 'duplicate', 'privacy'] as const;
+
+/** Minimum photos per category before results are worth reporting (docs/BENCHMARK.md). */
+export const COVERAGE_TARGETS: Record<string, number> = {
+  common: 60,
+  rare: 30,
+  'similar-generation': 30,
+  modified: 20,
+  night: 20,
+  partial: 20,
+  no_vehicle: 30,
+  unknown_vehicle: 20,
+  duplicate: 20,
+  privacy: 20,
+};
+
+export interface ManifestCheck {
+  errors: string[];
+  warnings: string[];
+  coverage: Record<string, { photos: number; target: number }>;
+}
+
+/**
+ * Validates a manifest without calling any API: required provenance, files
+ * present, privacy photos redacted, duplicates pointing at real entries, known
+ * tags, and coverage per category against COVERAGE_TARGETS.
+ */
+export function checkManifest(items: BenchItem[], base: string, fileExists: (p: string) => boolean = existsSync): ManifestCheck {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const files = new Set(items.map((i) => i.file));
+  const known = new Set<string>(BENCH_TAGS);
+  items.forEach((i, n) => {
+    const at = `#${n} ${i.file ?? '(no file)'}`;
+    if (!i.file) errors.push(`${at}: missing file`);
+    else if (!fileExists(resolve(base, i.file))) errors.push(`${at}: file not found`);
+    if (!i.source?.trim()) errors.push(`${at}: missing source`);
+    if (!i.license?.trim()) errors.push(`${at}: missing licence; only photos you may send to a third-party API can be used`);
+    if (!(i.width > 0 && i.height > 0) || Math.max(i.width, i.height) > 1024) errors.push(`${at}: width/height must be set and at most 1024 px`);
+    const expect = i.expect ?? 'vehicle';
+    if (expect !== 'no_vehicle' && (!i.make?.trim() || !i.model?.trim())) errors.push(`${at}: make and model are required`);
+    if ((i.privacy?.length ?? 0) > 0 && i.redacted !== true) errors.push(`${at}: privacy-sensitive photo is not marked redacted; pixelate faces and plates first`);
+    if (i.duplicateOf !== undefined && !files.has(i.duplicateOf)) errors.push(`${at}: duplicateOf points at a file not in the manifest`);
+    if (i.duplicateOf === i.file) errors.push(`${at}: duplicateOf points at itself`);
+    for (const t of i.tags ?? []) if (!known.has(t)) warnings.push(`${at}: unknown tag "${t}" (counted in the per-tag table only)`);
+  });
+  const count = (pred: (i: BenchItem) => boolean) => items.filter(pred).length;
+  const coverage: ManifestCheck['coverage'] = {};
+  for (const [cat, target] of Object.entries(COVERAGE_TARGETS)) {
+    const photos =
+      cat === 'no_vehicle' || cat === 'unknown_vehicle'
+        ? count((i) => i.expect === cat)
+        : cat === 'duplicate'
+          ? count((i) => i.duplicateOf !== undefined)
+          : cat === 'privacy'
+            ? count((i) => (i.privacy?.length ?? 0) > 0)
+            : count((i) => (i.tags ?? []).includes(cat));
+    coverage[cat] = { photos, target };
+    if (photos < target) warnings.push(`coverage: ${cat} has ${photos} of ${target} photos`);
+  }
+  return { errors, warnings, coverage };
 }
 
 export interface BenchResult {
   file: string;
   tags: string[];
   expect: 'vehicle' | 'no_vehicle' | 'unknown_vehicle';
+  duplicateOf?: string;
   /** For "unknown_vehicle": whether the top answer was (wrongly) a catalog make and model. */
   forcedIntoCatalog?: boolean;
   expected: { make: string; model: string; generation: string | null };
@@ -76,6 +156,22 @@ export interface BenchMetrics {
   /** Share of no-vehicle photos where a vehicle was reported. */
   falsePositiveRate: number | null;
   noVehiclePhotos: number;
+  /** Share of catalog-car photos where no vehicle was reported. */
+  falseNegativeRate: number | null;
+  rareAccuracy: number | null;
+  rarePhotos: number;
+  partialAccuracy: number | null;
+  partialPhotos: number;
+  /** Generation accuracy on photos tagged similar-generation (look-alike generations of one model). */
+  similarGenerationAccuracy: number | null;
+  similarGenerationPhotos: number;
+  /**
+   * Near-duplicate photos that would be accepted again: identified (at the app's
+   * threshold) as the same make and model as the photo they copy. Byte-identical
+   * copies are refused by the server; these are not.
+   */
+  nearDuplicateReplayRate: number | null;
+  nearDuplicatePhotos: number;
   /** Share of not-in-catalog cars that were NOT forced into a catalog make and model. */
   unknownHandledRate: number | null;
   unknownPhotos: number;
@@ -101,6 +197,10 @@ export function computeMetrics(results: BenchResult[]): BenchMetrics {
   const negatives = ok.filter((r) => r.expect === 'no_vehicle');
   const unknown = ok.filter((r) => r.expect === 'unknown_vehicle');
   const gen = cars.filter((r) => r.generationOk !== null);
+  const byFile = new Map(ok.map((r) => [r.file, r]));
+  const dups = ok.filter((r) => r.duplicateOf !== undefined && byFile.has(r.duplicateOf));
+  const sameCar = (a: BenchResult, b: BenchResult) => !!a.top && !!b.top && norm(a.top.make) === norm(b.top.make) && norm(a.top.model) === norm(b.top.model);
+  const similar = cars.filter((r) => r.tags.includes('similar-generation') && r.generationOk !== null);
   const tagged = (t: string) => cars.filter((r) => r.tags.includes(t));
   const lat = ok.map((r) => r.latencyMs).sort((a, b) => a - b);
   const q = (p: number) => (lat.length ? lat[Math.min(lat.length - 1, Math.floor(p * lat.length))]! : null);
@@ -119,6 +219,18 @@ export function computeMetrics(results: BenchResult[]): BenchMetrics {
     generationAccuracy: ratio(gen.filter((r) => r.generationOk).length, gen.length),
     falsePositiveRate: ratio(negatives.filter((r) => r.detected).length, negatives.length),
     noVehiclePhotos: negatives.length,
+    falseNegativeRate: ratio(cars.filter((r) => !r.detected).length, cars.length),
+    rareAccuracy: ratio(tagged('rare').filter((r) => r.modelOk).length, tagged('rare').length),
+    rarePhotos: tagged('rare').length,
+    partialAccuracy: ratio(tagged('partial').filter((r) => r.modelOk).length, tagged('partial').length),
+    partialPhotos: tagged('partial').length,
+    similarGenerationAccuracy: ratio(similar.filter((r) => r.generationOk).length, similar.length),
+    similarGenerationPhotos: similar.length,
+    nearDuplicateReplayRate: ratio(
+      dups.filter((r) => r.top && r.top.confidence >= IDENTIFIED_CONFIDENCE && sameCar(r, byFile.get(r.duplicateOf!)!)).length,
+      dups.length,
+    ),
+    nearDuplicatePhotos: dups.length,
     unknownHandledRate: ratio(unknown.filter((r) => !r.forcedIntoCatalog).length, unknown.length),
     unknownPhotos: unknown.length,
     modifiedAccuracy: ratio(tagged('modified').filter((r) => r.modelOk).length, tagged('modified').length),
@@ -145,6 +257,11 @@ export function summarise(results: BenchResult[]): string {
     `| Model accuracy | ${p(m.modelAccuracy, m.vehiclePhotos)} |`,
     `| Generation accuracy | ${p(m.generationAccuracy, m.generationLabelled)} |`,
     `| False-positive rate (no-vehicle photos) | ${p(m.falsePositiveRate, m.noVehiclePhotos)} |`,
+    `| False-negative rate (car photos with no vehicle found) | ${p(m.falseNegativeRate, m.vehiclePhotos)} |`,
+    `| Rare cars (model accuracy) | ${p(m.rareAccuracy, m.rarePhotos)} |`,
+    `| Look-alike generations (generation accuracy) | ${p(m.similarGenerationAccuracy, m.similarGenerationPhotos)} |`,
+    `| Partial vehicles (model accuracy) | ${p(m.partialAccuracy, m.partialPhotos)} |`,
+    `| Near-duplicates accepted again | ${p(m.nearDuplicateReplayRate, m.nearDuplicatePhotos)} |`,
     `| Unknown vehicles not forced into the catalog | ${p(m.unknownHandledRate, m.unknownPhotos)} |`,
     `| Modified vehicles (model accuracy) | ${p(m.modifiedAccuracy, m.modifiedPhotos)} |`,
     `| Night (model accuracy) | ${p(m.nightAccuracy, m.nightPhotos)} |`,
@@ -231,6 +348,7 @@ export async function runOne(
       file: item.file,
       tags: item.tags ?? [],
       expect,
+      ...(item.duplicateOf !== undefined ? { duplicateOf: item.duplicateOf } : {}),
       ...(expect === 'unknown_vehicle' ? { forcedIntoCatalog: !!top && response.vehicleDetected && inCatalog(top.make, top.model) } : {}),
       expected,
       detected: response.vehicleDetected,
@@ -256,7 +374,18 @@ async function main() {
   if (!manifestPath) throw new Error('Usage: node scripts/benchmark.ts manifest.json [--limit N] [--out results.json]');
   const limit = Number(args[args.indexOf('--limit') + 1]) || Infinity;
   const out = args.includes('--out') ? args[args.indexOf('--out') + 1] : null;
-  const items = (JSON.parse(readFileSync(manifestPath, 'utf8')) as BenchItem[]).slice(0, limit);
+  const all = JSON.parse(readFileSync(manifestPath, 'utf8')) as BenchItem[];
+  const check = checkManifest(all, dirname(resolve(manifestPath)));
+  for (const w of check.warnings) console.error(`warning: ${w}`);
+  for (const e of check.errors) console.error(`error: ${e}`);
+  if (args.includes('--check')) {
+    console.log(JSON.stringify(check.coverage, null, 2));
+    process.exit(check.errors.length ? 1 : 0);
+  }
+  if (check.errors.length) throw new Error('Fix the manifest errors above before spending on a run (use --check).');
+  const items = all.slice(0, limit);
+  const maxCostUsd = args.includes('--max-cost-usd') ? Number(args[args.indexOf('--max-cost-usd') + 1]) : 2;
+  if (!(maxCostUsd > 0)) throw new Error('--max-cost-usd must be a positive number.');
   const config = loadConfig();
   if (!config.anthropicApiKey) throw new Error('ANTHROPIC_API_KEY is required.');
   const opts = { apiKey: config.anthropicApiKey, maxImageEdge: config.maxImageEdge };
@@ -272,10 +401,16 @@ async function main() {
   );
   const inCatalog = (make: string, model: string) => known.has(`${norm(make)}|${norm(model)}`);
   const results: BenchResult[] = [];
+  let spentMicros = 0;
   for (const item of items) {
+    if (spentMicros + provider.worstCaseMicros > maxCostUsd * 1e6) {
+      process.stderr.write(`Stopping: the next photo could take spend past $${maxCostUsd} (${results.length} of ${items.length} done).\n`);
+      break;
+    }
     // Sequential on purpose: realistic latency and no burst against rate limits.
     const r = await runOne(provider, item, base, config.maxImageEdge, inCatalog);
     results.push(r);
+    spentMicros += r.costMicros;
     process.stderr.write(`${r.modelOk ? '✓' : r.error ? '!' : '✗'} ${item.file}\n`);
   }
   if (out) {
