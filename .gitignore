@@ -45,3 +45,7 @@ example
 # secrets
 .env
 server/.env
+
+# Staging secrets (deploy/staging/.env.staging.example is the template)
+.env.staging
+deploy/staging/.env.staging

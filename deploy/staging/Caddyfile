@@ -1,0 +1,33 @@
+# HTTPS front for the VYNR server. Caddy obtains and renews a certificate for
+# VYNR_DOMAIN automatically (Let's Encrypt) once DNS points at this host.
+# With VYNR_DOMAIN=localhost it uses its own local CA, for rehearsals.
+{$VYNR_DOMAIN} {
+	encode gzip
+	# Request bodies are photos of at most a few hundred KB; the server enforces its own limit too.
+	request_body {
+		max_size 2MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		-Server
+	}
+	# Caddy replaces X-Forwarded-For with the real client address, so TRUST_PROXY=1 is safe here.
+	reverse_proxy api:8787 {
+		health_uri /health
+		health_interval 30s
+	}
+	log {
+		output stdout
+		# Paths and status only; never bodies or query strings with tokens.
+		format filter {
+			wrap json
+			fields {
+				request>headers>Authorization delete
+				request>headers>X-Install-Id delete
+				request>remote_ip delete
+				request>client_ip delete
+			}
+		}
+	}
+}
