@@ -1,0 +1,424 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/aaravjit/vynr/docs/project-status.schema.json",
+  "title": "VYNR project status",
+  "description": "Machine-readable development snapshot. Measured fields (test counts, revision, branch, date) are written by scripts/project-status.mjs from real runs; the rest is maintained by hand and must match the code. Never contains credentials, personal data or estimates presented as measurements.",
+  "type": "object",
+  "required": [
+    "project",
+    "schemaVersion",
+    "lastVerified",
+    "phase",
+    "activeBranch",
+    "sourceRevision",
+    "pullRequests",
+    "verification",
+    "features",
+    "deployment",
+    "launchBlockers",
+    "nextActions",
+    "ownerDecisions"
+  ],
+  "$defs": {
+    "status": {
+      "enum": [
+        "Not started",
+        "In development",
+        "Backend only",
+        "Client only",
+        "Implemented",
+        "Automated tests passed",
+        "Physical device verified",
+        "Production verified",
+        "Blocked",
+        "Deferred"
+      ]
+    },
+    "check": {
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "passed",
+            "failed",
+            "not run",
+            "not available"
+          ]
+        },
+        "command": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "testCount": {
+      "type": "object",
+      "required": [
+        "passed",
+        "failed",
+        "total",
+        "command"
+      ],
+      "properties": {
+        "passed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "suites": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "command": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "properties": {
+    "project": {
+      "const": "VYNR"
+    },
+    "schemaVersion": {
+      "const": 2
+    },
+    "lastVerified": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "UTC date of the last verification run"
+    },
+    "phase": {
+      "type": "string"
+    },
+    "activeBranch": {
+      "type": "string"
+    },
+    "sourceRevision": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$",
+      "description": "Commit the measured fields were produced from"
+    },
+    "pullRequests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "number",
+          "title",
+          "head",
+          "base",
+          "state",
+          "purpose"
+        ],
+        "properties": {
+          "number": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "head": {
+            "type": "string"
+          },
+          "base": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "open",
+              "draft",
+              "merged",
+              "closed",
+              "conflicting",
+              "superseded",
+              "planned"
+            ]
+          },
+          "purpose": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "required": [
+        "appTests",
+        "serverTests",
+        "typecheck",
+        "lint",
+        "iosBundle",
+        "androidBundle",
+        "iosNativeBuild",
+        "androidNativeBuild",
+        "ci",
+        "economySimulation",
+        "physicalDevice",
+        "liveRecognition",
+        "benchmark"
+      ],
+      "properties": {
+        "appTests": {
+          "$ref": "#/$defs/testCount"
+        },
+        "serverTests": {
+          "$ref": "#/$defs/testCount"
+        },
+        "typecheck": {
+          "$ref": "#/$defs/check"
+        },
+        "lint": {
+          "$ref": "#/$defs/check"
+        },
+        "iosBundle": {
+          "$ref": "#/$defs/check"
+        },
+        "androidBundle": {
+          "$ref": "#/$defs/check"
+        },
+        "iosNativeBuild": {
+          "$ref": "#/$defs/check"
+        },
+        "androidNativeBuild": {
+          "$ref": "#/$defs/check"
+        },
+        "ci": {
+          "$ref": "#/$defs/check"
+        },
+        "economySimulation": {
+          "$ref": "#/$defs/check"
+        },
+        "physicalDevice": {
+          "$ref": "#/$defs/check"
+        },
+        "liveRecognition": {
+          "$ref": "#/$defs/check"
+        },
+        "benchmark": {
+          "$ref": "#/$defs/check"
+        },
+        "nativePrebuild": {
+          "$ref": "#/$defs/check"
+        },
+        "stagingRehearsal": {
+          "$ref": "#/$defs/check"
+        },
+        "dependencyAudit": {
+          "$ref": "#/$defs/check"
+        }
+      }
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "implementation",
+          "verification",
+          "deviceVerified",
+          "productionVerified",
+          "files",
+          "remaining",
+          "levels"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "implementation": {
+            "$ref": "#/$defs/status"
+          },
+          "verification": {
+            "$ref": "#/$defs/status"
+          },
+          "deviceVerified": {
+            "type": "boolean"
+          },
+          "productionVerified": {
+            "type": "boolean"
+          },
+          "featureFlag": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "remaining": {
+            "type": "string"
+          },
+          "levels": {
+            "type": "object",
+            "description": "Separate verification levels. integrationTested means several real components together (real SQLite, the real HTTP server, rendered screens, or the Docker staging rehearsal) with fakes only at external services. nativeBuilt, deviceVerified, liveApiVerified, deployed and productionReady are set only after that check was actually performed and recorded.",
+            "required": [
+              "implemented",
+              "unitTested",
+              "integrationTested",
+              "nativeBuilt",
+              "deviceVerified",
+              "liveApiVerified",
+              "deployed",
+              "productionReady"
+            ],
+            "properties": {
+              "implemented": {
+                "type": "boolean"
+              },
+              "unitTested": {
+                "type": "boolean"
+              },
+              "integrationTested": {
+                "type": "boolean"
+              },
+              "nativeBuilt": {
+                "type": "boolean"
+              },
+              "deviceVerified": {
+                "type": "boolean"
+              },
+              "liveApiVerified": {
+                "type": "boolean"
+              },
+              "deployed": {
+                "type": "boolean"
+              },
+              "productionReady": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    "deployment": {
+      "type": "object",
+      "required": [
+        "backendDeployed",
+        "appPublished",
+        "testFlight",
+        "playInternalTesting",
+        "notes"
+      ],
+      "properties": {
+        "backendDeployed": {
+          "type": "boolean"
+        },
+        "appPublished": {
+          "type": "boolean"
+        },
+        "testFlight": {
+          "type": "boolean"
+        },
+        "playInternalTesting": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "launchBlockers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "blocker",
+          "severity",
+          "ownerAction",
+          "technicalAction",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "blocker": {
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "milestone": {
+            "enum": [
+              "internal-build",
+              "closed-beta",
+              "public-mvp",
+              "post-launch"
+            ]
+          },
+          "ownerAction": {
+            "type": "string"
+          },
+          "technicalAction": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "waiting on owner",
+              "in progress",
+              "resolved"
+            ]
+          }
+        }
+      }
+    },
+    "nextActions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "ownerDecisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "decision",
+          "why"
+        ],
+        "properties": {
+          "decision": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
