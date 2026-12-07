@@ -95,9 +95,13 @@ export function createApp(deps: AppDeps) {
       metrics.recordModelAnswer(clock.now() - started, result.calls, result.response.vehicleDetected);
       return result;
     } catch (err) {
+      // An aborted call (timeout or the client hung up) or an unexpected error may
+      // still have been billed upstream, so it is settled at the worst case: the
+      // spend ledger may over-count, never under-count.
+      const unknownCost = controller.signal.aborted || !(err instanceof UpstreamError);
+      actual = unknownCost ? provider.worstCaseMicros : (err as UpstreamError).costMicros;
       if (err instanceof UpstreamError) {
-        actual = err.costMicros;
-        metrics.recordUpstreamError(err.costMicros);
+        metrics.recordUpstreamError(actual);
         if (controller.signal.aborted && err.kind === 'unavailable') throw new RequestError(504, 'upstream_failed', 'timeout');
       }
       throw err;
@@ -162,7 +166,7 @@ export function createApp(deps: AppDeps) {
     const hash = createHash('sha256').update(image.jpeg).digest('hex');
     const cached = config.resultCacheMs > 0 ? store.getCached(hash, clock.now()) : null;
     const withRecord = (r: RecognitionResponse) =>
-      account && r.vehicleDetected && r.candidates.length > 0 ? { ...r, recognitionId: deps.economy!.recordRecognition(account, r.candidates, clock.now()) } : r;
+      account && r.vehicleDetected && r.candidates.length > 0 ? { ...r, recognitionId: deps.economy!.recordRecognition(account, r.candidates, clock.now(), hash) } : r;
     if (cached) {
       metrics.recordCacheHit();
       send(res, 200, withRecord(JSON.parse(cached) as RecognitionResponse), { 'X-Recognition-Cache': 'hit' });

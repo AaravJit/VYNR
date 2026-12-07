@@ -10,9 +10,12 @@ afterEach(async () => {
   h = null;
 });
 
+/** Every group except subscriptions, as these tests exercise them. Production defaults to economy only. */
+const ALL_BUT_BILLING = new Set(['economy', 'crates', 'marketplace', 'seasons', 'social'] as const);
+
 async function start(overrides: Parameters<typeof startServer>[0] = {}) {
   const economy = store();
-  h = await startServer(overrides, { economy });
+  h = await startServer({ features: new Set(ALL_BUT_BILLING), ...overrides }, { economy });
   const call = async (method: string, path: string, opts: { token?: string; body?: unknown; key?: string } = {}) => {
     const headers: Record<string, string> = {};
     if (opts.token) headers.Authorization = `Bearer ${opts.token}`;

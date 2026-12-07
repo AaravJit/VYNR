@@ -92,15 +92,18 @@ export function createEconomyRoutes(deps: EconomyRouteDeps) {
     return {
       features: [...deps.features],
       catalogVersion: catalog.version,
-      crates: cfg.crates
-        .filter((c) => c.enabled && (c.availableFrom === null || now >= c.availableFrom) && (c.availableUntil === null || now < c.availableUntil))
-        .map((c) => ({ id: c.id, name: c.name, description: c.description, priceVc: c.priceVc, availableUntil: c.availableUntil, odds: oddsFor(catalog, c) })),
+      // Disabled groups publish nothing, so a client cannot show what the server would refuse.
+      crates: !deps.features.has('crates')
+        ? []
+        : cfg.crates
+            .filter((c) => c.enabled && (c.availableFrom === null || now >= c.availableFrom) && (c.availableUntil === null || now < c.availableUntil))
+            .map((c) => ({ id: c.id, name: c.name, description: c.description, priceVc: c.priceVc, availableUntil: c.availableUntil, odds: oddsFor(catalog, c) })),
       showroomVc: cfg.showroomVc,
       scrapVc: cfg.scrapVc,
       discoveryVc: cfg.discoveryVc,
       market: { feeRate: cfg.market.feeRate, priceBounds: cfg.market.priceBounds, tradeHoldMs: cfg.market.tradeHoldMs },
       cosmetics: cfg.cosmetics,
-      seasons: cfg.seasons.filter((s) => now < s.endsAt),
+      seasons: deps.features.has('seasons') ? cfg.seasons.filter((s) => now < s.endsAt) : [],
       achievements: cfg.achievements.map(({ rule: _r, ...a }) => a),
       black: { benefits: BLACK_BENEFITS, products: BLACK_PRODUCTS, available: deps.features.has('subscriptions') && deps.billing.apple.configured },
     };

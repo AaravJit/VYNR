@@ -11,11 +11,14 @@ import type { ServerFeature } from './types';
  */
 export type ClientFeature = ServerFeature | 'sharing';
 
-export const DEFAULT_CLIENT_FEATURES: readonly ClientFeature[] = ['economy', 'crates', 'marketplace', 'seasons', 'social', 'subscriptions', 'sharing'];
+export const ALL_CLIENT_FEATURES: readonly ClientFeature[] = ['economy', 'crates', 'marketplace', 'seasons', 'social', 'subscriptions', 'sharing'];
+
+/** Private alpha: core economy and sharing only, matching the server's default `FEATURES=economy`. */
+export const DEFAULT_CLIENT_FEATURES: readonly ClientFeature[] = ['economy', 'sharing'];
 
 export function parseClientFeatures(raw: string | undefined): Set<ClientFeature> {
   if (!raw || !raw.trim()) return new Set(DEFAULT_CLIENT_FEATURES);
-  const allowed = new Set<string>(DEFAULT_CLIENT_FEATURES);
+  const allowed = new Set<string>(ALL_CLIENT_FEATURES);
   return new Set(
     raw
       .split(',')

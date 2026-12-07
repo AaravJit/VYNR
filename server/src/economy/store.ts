@@ -70,6 +70,21 @@ const toCollectible = (r: CollectibleRow): Collectible => ({
   createdAt: r.created_at,
 });
 
+/** What a verified discovery earned. Stored with the discovery and returned again on a retried claim. */
+export interface DiscoveryReceipt {
+  discoveryId: string;
+  vehicleId: string;
+  first: boolean;
+  rewardVc: number;
+  xp: number;
+  /** Balance right after the original claim (not the current balance on a replay). */
+  balance: number;
+  collectible: Collectible | null;
+  number: number;
+  /** True when this is the stored receipt of an earlier, identical claim. */
+  replayed: boolean;
+}
+
 export interface Listing {
   id: string;
   collectibleId: string;
@@ -374,11 +389,16 @@ export class EconomyStore {
   // ── Discoveries ──────────────────────────────────────────────────────
 
   /** Stores the candidates of a cloud answer so a discovery can later be checked against it. */
-  recordRecognition(accountId: string, candidates: { make: string; model: string; confidence: number }[], now: number): string {
+  recordRecognition(
+    accountId: string,
+    candidates: { make: string; model: string; confidence: number }[],
+    now: number,
+    imageHash: string | null = null,
+  ): string {
     const id = newId('rec');
     this.db
-      .prepare('INSERT INTO recognitions (id, account_id, candidates_json, created_at) VALUES (?, ?, ?, ?)')
-      .run(id, accountId, JSON.stringify(candidates.map((c) => ({ make: c.make, model: c.model, confidence: c.confidence }))), now);
+      .prepare('INSERT INTO recognitions (id, account_id, candidates_json, created_at, image_hash) VALUES (?, ?, ?, ?, ?)')
+      .run(id, accountId, JSON.stringify(candidates.map((c) => ({ make: c.make, model: c.model, confidence: c.confidence }))), now, imageHash);
     return id;
   }
 
@@ -388,19 +408,42 @@ export class EconomyStore {
    * here, with daily and per-vehicle limits so repeated scans cannot farm VC.
    * A collectible is minted for the first discovery of a vehicle; repeat
    * sightings mint again only for rarer vehicles, at most once a week each.
+   *
+   * Idempotent: claiming the same recognition for the same vehicle again (a
+   * retry after a lost response) returns the original receipt with
+   * `replayed: true` and changes nothing. A photo (by the hash of its redacted
+   * bytes) can back only one discovery, across all accounts, so re-sending a
+   * cached image cannot earn again.
+   *
+   * A verified discovery means the server's model recognised this vehicle in a
+   * photo sent by this account. It is not proof that the player saw the car in
+   * person: a photo of a screen or a print would pass the same check.
    */
-  claimDiscovery(accountId: string, recognitionId: string, vehicleId: string, now: number) {
+  claimDiscovery(accountId: string, recognitionId: string, vehicleId: string, now: number): DiscoveryReceipt {
     const vehicle = this.catalog.vehicle(vehicleId);
     if (!vehicle) throw new EconomyError(400, 'unknown_vehicle');
     return this.tx(() => {
-      const rec = this.db.prepare('SELECT account_id, candidates_json, created_at, claimed FROM recognitions WHERE id = ?').get(recognitionId) as
-        | { account_id: string; candidates_json: string; created_at: number; claimed: number }
-        | undefined;
+      const rec = this.db
+        .prepare('SELECT account_id, candidates_json, created_at, claimed, image_hash FROM recognitions WHERE id = ?')
+        .get(recognitionId) as { account_id: string; candidates_json: string; created_at: number; claimed: number; image_hash: string | null } | undefined;
       if (!rec || rec.account_id !== accountId) throw new EconomyError(404, 'recognition_not_found');
-      if (rec.claimed) throw new EconomyError(409, 'already_claimed');
+      if (rec.claimed) {
+        const prior = this.db
+          .prepare('SELECT vehicle_id, receipt_json FROM discoveries WHERE recognition_id = ? AND account_id = ?')
+          .get(recognitionId, accountId) as { vehicle_id: string; receipt_json: string | null } | undefined;
+        if (prior && prior.vehicle_id === vehicleId && prior.receipt_json) {
+          return { ...(JSON.parse(prior.receipt_json) as DiscoveryReceipt), replayed: true };
+        }
+        throw new EconomyError(409, 'already_claimed');
+      }
       if (now - rec.created_at > this.cfg.claimWindowMs) throw new EconomyError(410, 'claim_expired');
       const candidates = JSON.parse(rec.candidates_json) as { make: string; model: string; confidence: number }[];
       if (!candidatesSupport(this.catalog, vehicle, candidates)) throw new EconomyError(422, 'not_supported_by_recognition');
+      if (rec.image_hash) {
+        const used = this.db.prepare('SELECT 1 AS x FROM claimed_images WHERE image_hash = ?').get(rec.image_hash);
+        if (used) throw new EconomyError(409, 'duplicate_image');
+        this.db.prepare('INSERT INTO claimed_images (image_hash, created_at) VALUES (?, ?)').run(rec.image_hash, now);
+      }
       this.db.prepare('UPDATE recognitions SET claimed = 1 WHERE id = ?').run(recognitionId);
 
       const day = utcDay(now);
@@ -458,7 +501,9 @@ export class EconomyStore {
       this.audit(accountId, 'discovery.claim', id, { vehicleId, first, reward }, now);
       // The player's nth verified discovery, shown on the reveal and on share cards.
       const number = (this.db.prepare('SELECT COUNT(*) AS n FROM discoveries WHERE account_id = ?').get(accountId) as { n: number }).n;
-      return { discoveryId: id, vehicleId, first, rewardVc: reward, xp: Math.round(xp), balance, collectible, number };
+      const receipt: DiscoveryReceipt = { discoveryId: id, vehicleId, first, rewardVc: reward, xp: Math.round(xp), balance, collectible, number, replayed: false };
+      this.db.prepare('UPDATE discoveries SET receipt_json = ? WHERE id = ?').run(JSON.stringify(receipt), id);
+      return receipt;
     });
   }
 

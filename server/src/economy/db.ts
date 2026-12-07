@@ -219,6 +219,22 @@ export const MIGRATIONS: Migration[] = [
       DROP TABLE season_claims; DROP TABLE season_progress; DROP TABLE achievement_claims;
     `,
   },
+  {
+    version: 3,
+    name: 'discovery receipts and photo replay protection',
+    up: `
+      ALTER TABLE recognitions ADD COLUMN image_hash TEXT;
+      ALTER TABLE discoveries ADD COLUMN receipt_json TEXT;
+      -- Hashes of redacted photos that have backed a verified discovery. No account id:
+      -- it outlives account deletion so a deleted-and-recreated account cannot replay a photo.
+      CREATE TABLE claimed_images (image_hash TEXT PRIMARY KEY, created_at INTEGER NOT NULL);
+    `,
+    down: `
+      DROP TABLE claimed_images;
+      ALTER TABLE discoveries DROP COLUMN receipt_json;
+      ALTER TABLE recognitions DROP COLUMN image_hash;
+    `,
+  },
 ];
 
 export function openEconomyDb(path: string): DatabaseSync {

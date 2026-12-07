@@ -76,7 +76,7 @@ describe('verified discoveries', () => {
     assert.equal(ok.number, 1, "first verified discovery is #1");
     assert.equal(ok.rewardVc, DEFAULT_ECONOMY.discoveryVc.common);
     assert.ok(ok.collectible);
-    assert.equal(code(() => s.claimDiscovery(a, rec, COMMON, T0 + 60_000)), 'already_claimed');
+    assert.equal(s.claimDiscovery(a, rec, COMMON, T0 + 60_000).replayed, true, 'a retry returns the stored receipt');
   });
 
   it('ignores weak answers', () => {

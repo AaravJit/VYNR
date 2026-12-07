@@ -48,8 +48,16 @@ export interface ServerConfig {
   opsToken: string | null;
 }
 
+/**
+ * Private alpha default: only the core economy (accounts, verified discoveries,
+ * wallet, collection, achievements). Crates, the marketplace, seasons, public
+ * social features and subscriptions stay off until the owner lists them in
+ * FEATURES. Disabled routes answer 404 feature_disabled.
+ */
+export const DEFAULT_FEATURES = 'economy';
+
 function features(raw: string | undefined): Set<Feature> {
-  const list = (raw ?? 'economy,crates,marketplace,seasons,social')
+  const list = (raw?.trim() ? raw : DEFAULT_FEATURES)
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
