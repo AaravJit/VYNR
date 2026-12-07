@@ -40,7 +40,7 @@ export default function Customise() {
   };
 
   return (
-    <EconomyScreen title="Customise" feature="economy">
+    <EconomyScreen title="Customise" feature="social">
       {msg && <Notice tone={msg.tone} title={msg.text} />}
       <RemoteView state={data} retry={retry}>
         {(me) => (

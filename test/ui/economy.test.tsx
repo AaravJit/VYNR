@@ -253,3 +253,115 @@ describe('verified discovery', () => {
     expect(screen.getByText(/Collectible #12/)).toBeTruthy();
   });
 });
+
+describe('Prompt 5: remaining economy screens', () => {
+  const SEASON = {
+    id: 'midnight-japan',
+    name: 'Midnight Japan',
+    theme: {},
+    startsAt: 0,
+    endsAt: Date.now() + 30 * 86_400_000,
+    tiers: [
+      { tier: 1, xp: 100, free: { vc: 100 }, premium: { cosmetic: 'frame-sakura' } },
+      { tier: 2, xp: 500, free: { vc: 200 } },
+    ],
+  };
+
+  async function withConfig(patch: Record<string, unknown>) {
+    server({ 'GET /v1/config': () => ({ status: 200, body: { ...CONFIG, ...patch } }) });
+    await act(() => economy.refreshConfig());
+  }
+
+  it('shows only the private alpha entries in the hub when the server enables just the core economy', async () => {
+    await withConfig({ features: ['economy'] });
+    await show('@/app/economy/index');
+    expect(await screen.findByText('Garage albums')).toBeTruthy();
+    expect(screen.getByText('Achievements')).toBeTruthy();
+    expect(screen.getByText('Collector account')).toBeTruthy();
+    for (const hidden of ['Crates', 'Showroom', 'Market', 'Customise', 'VYNR Black', 'Collector profile']) expect(screen.queryByText(hidden)).toBeNull();
+    expect(mockRequests.some((r) => /crates|market|seasons|profile/.test(r.path))).toBe(false);
+  });
+
+  it('buys from the showroom at the published price with one idempotency key', async () => {
+    const car = catalog.vehicles[0]!;
+    server({ [`POST /v1/showroom/${car.id}`]: () => ({ status: 200, body: { collectible: { ...OPENING.collectible, vehicleId: car.id, serial: 41 }, balance: 320 } }) });
+    await show('@/app/economy/showroom');
+    await fireEvent.press(await screen.findByText(catalog.displayName(car)));
+    const price = CONFIG.showroomVc[car.rarity];
+    await fireEvent.press(screen.getByText(`Buy for ${price.toLocaleString()} VC`));
+    expect(await screen.findByText(/Added #41 to your garage/)).toBeTruthy();
+    const buy = mockRequests.find((r) => r.path === `/v1/showroom/${car.id}`)!;
+    expect(buy.headers['Idempotency-Key']).toMatch(/^[A-Za-z0-9_-]{8,64}$/);
+  });
+
+  it('shows season tiers, claims a reached free tier, and keeps the Black track cosmetic', async () => {
+    await withConfig({ seasons: [SEASON], cosmetics: [{ id: 'frame-sakura', kind: 'frame', name: 'Sakura frame', priceVc: null, black: true, season: SEASON.id }] });
+    server({
+      'GET /v1/config': () => ({ status: 200, body: { ...CONFIG, seasons: [SEASON] } }),
+      [`GET /v1/seasons/${SEASON.id}`]: () => ({ status: 200, body: { season: SEASON, xp: 150, claims: [] } }),
+      'GET /v1/achievements': () => ({ status: 200, body: [{ id: 'first-spot', name: 'First spot', description: 'Register a discovery', rewardVc: 50, track: 'discovery', claimed: false, complete: true }] }),
+      [`POST /v1/seasons/${SEASON.id}/tiers/1/claim`]: () => ({ status: 200, body: { balance: 600 } }),
+    });
+    await show('@/app/economy/season');
+    expect(await screen.findByText('Tier 1')).toBeTruthy();
+    expect(screen.getByText('BLACK')).toBeTruthy();
+    const claims = screen.getAllByText('Claim');
+    await fireEvent.press(claims[0]!);
+    expect(await screen.findByText('Reward claimed.')).toBeTruthy();
+    expect(mockRequests.some((r) => r.method === 'POST' && r.path === `/v1/seasons/${SEASON.id}/tiers/1/claim`)).toBe(true);
+    expect(screen.getByText('First spot')).toBeTruthy();
+  });
+
+  it('shows achievements without a season when seasons are off', async () => {
+    await withConfig({ features: ['economy'] });
+    server({
+      'GET /v1/config': () => ({ status: 200, body: { ...CONFIG, features: ['economy'] } }),
+      'GET /v1/achievements': () => ({ status: 200, body: [{ id: 'first-spot', name: 'First spot', description: 'Register a discovery', rewardVc: 50, track: 'discovery', claimed: false, complete: true }] }),
+      'POST /v1/achievements/first-spot/claim': () => ({ status: 200, body: { rewardVc: 50, balance: 550 } }),
+    });
+    await show('@/app/economy/season');
+    await fireEvent.press(await screen.findByText('Claim'));
+    expect(await screen.findByText('+50 VC')).toBeTruthy();
+    expect(mockRequests.some((r) => r.path.startsWith('/v1/seasons'))).toBe(false);
+  });
+
+  it('keeps customisation off unless the social group is on, and equips through the profile when it is', async () => {
+    await withConfig({ features: ['economy'] });
+    await show('@/app/economy/customise');
+    expect(await screen.findByText(/not available yet/i)).toBeTruthy();
+    expect(mockRequests.some((r) => r.path === '/v1/profile')).toBe(false);
+  });
+
+  it('equips an owned cosmetic through the profile when the social group is on', async () => {
+    const frame = { id: 'frame-neon', kind: 'frame', name: 'Neon frame', priceVc: 200, black: false, season: null };
+    const patched = { ...CONFIG, cosmetics: [frame] };
+    server({
+      'GET /v1/config': () => ({ status: 200, body: patched }),
+      'GET /v1/me': () => ({ status: 200, body: { ...ME, cosmetics: ['frame-neon'] } }),
+      'PUT /v1/profile': () => ({ status: 200, body: { handle: null, public: false, frame: 'frame-neon' } }),
+    });
+    await act(() => economy.refreshConfig());
+    await show('@/app/economy/customise');
+    await fireEvent.press(await screen.findByText('Equip'));
+    await waitFor(() => expect(mockRequests.some((r) => r.method === 'PUT' && r.path === '/v1/profile')).toBe(true));
+    expect(mockRequests.find((r) => r.method === 'PUT')!.body).toEqual({ frame: 'frame-neon' });
+  });
+
+  it('lets a private alpha player export and delete the collector account without social features', async () => {
+    await withConfig({ features: ['economy'] });
+    server({
+      'GET /v1/config': () => ({ status: 200, body: { ...CONFIG, features: ['economy'] } }),
+      'GET /v1/account/export': () => ({ status: 200, body: { account: { handle: null, public_profile: 0 }, discoveries: [] } }),
+      'DELETE /v1/account': () => ({ status: 200, body: { deleted: true } }),
+    });
+    await show('@/app/economy/profile');
+    expect(await screen.findByText('Export server data')).toBeTruthy();
+    expect(screen.queryByLabelText('Collector handle')).toBeNull();
+    await fireEvent.press(screen.getByText('Delete collector account…'));
+    expect(mockRequests.some((r) => r.method === 'DELETE')).toBe(false);
+    await fireEvent.press(screen.getByText('Delete collector account for good'));
+    expect(await screen.findByText(/Collector account deleted/)).toBeTruthy();
+    expect(mockRequests.filter((r) => r.method === 'DELETE' && r.path === '/v1/account')).toHaveLength(1);
+    expect(economy.account.getToken()).toBeNull();
+  });
+});

@@ -42,7 +42,7 @@ export default function CollectorProfile() {
   };
 
   return (
-    <EconomyScreen title="Collector profile" feature="economy">
+    <EconomyScreen title={social ? 'Collector profile' : 'Collector account'} feature="economy">
       {msg && <Notice tone={msg.tone} title={msg.text} />}
       <RemoteView state={data} retry={retry}>
         {(exported) => {

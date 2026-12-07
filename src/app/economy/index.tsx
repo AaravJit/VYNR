@@ -56,10 +56,21 @@ export default function CollectionHub() {
       {crates && <HubLink icon="crate" title="Crates" body="Published odds and pity before you open" href="/economy/crates" />}
       {crates && <HubLink icon="search" title="Showroom" body="Buy the exact car you want at a fixed price" href="/economy/showroom" />}
       {market && <HubLink icon="market" title="Market" body="Browse, list, watch and wishlist" href="/economy/market" />}
-      {seasons && season && <HubLink icon="star" title={season.name} body="Season track and achievements" href="/economy/season" />}
-      <HubLink icon="edit" title="Customise" body="Garage environments, scanner skins, frames and titles" href="/economy/customise" />
-      {social && <HubLink icon="profile" title="Collector profile" body="Handle, public showcase and privacy" href="/economy/profile" />}
-      <HubLink icon="bolt" title="VYNR Black" body={subs ? 'Subscription benefits' : 'Coming later'} href="/economy/black" />
+      {seasons && season ? (
+        <HubLink icon="star" title={season.name} body="Season track and achievements" href="/economy/season" />
+      ) : (
+        <HubLink icon="star" title="Achievements" body="Milestones that earn VYNR Credits" href="/economy/season" />
+      )}
+      {/* Equipping cosmetics saves them on the collector profile, which is part of the social group. */}
+      {social && <HubLink icon="edit" title="Customise" body="Garage environments, scanner skins, frames and titles" href="/economy/customise" />}
+      {/* Export and deletion are privacy controls, so this link is always available. */}
+      <HubLink
+        icon="profile"
+        title={social ? 'Collector profile' : 'Collector account'}
+        body={social ? 'Handle, public showcase and privacy' : 'Export or delete your collector account'}
+        href="/economy/profile"
+      />
+      {subs && <HubLink icon="bolt" title="VYNR Black" body="Subscription benefits" href="/economy/black" />}
     </EconomyScreen>
   );
 }

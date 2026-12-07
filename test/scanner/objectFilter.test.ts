@@ -29,3 +29,31 @@ describe('on-device non-vehicle rejection', () => {
     expect(boxes[0]!.width).toBeCloseTo(0.6);
   });
 });
+
+/**
+ * Prompt 5 audit: the filter is a cost and privacy pre-check, not vehicle
+ * detection. These cases document what it lets through, so nobody mistakes it
+ * for a guarantee. Everything kept still has to pass the live gates, consent,
+ * the allowance and redaction, and then the cloud decides "no vehicle".
+ */
+describe('what the heuristic filter cannot reject', () => {
+  it('keeps unlabelled objects with car-like proportions: animals, bicycles, motorcycles, groups of people', () => {
+    const lookalikes = [
+      { name: 'dog side-on', frame: frame(300, 200) },
+      { name: 'bicycle', frame: frame(340, 200) },
+      { name: 'motorcycle', frame: frame(360, 240) },
+      { name: 'three people side by side', frame: frame(420, 380) },
+      { name: 'bus shelter', frame: frame(800, 300) },
+    ];
+    expect(rejectNonVehicles(lookalikes)).toHaveLength(lookalikes.length);
+  });
+
+  it('keeps objects ML Kit labels "Place", because a parked car can be labelled that way', () => {
+    expect(rejectNonVehicles([{ frame: frame(400, 200), labels: [{ text: 'Place', confidence: 0.9 }] }])).toHaveLength(1);
+  });
+
+  it('rejects a single standing person only by shape, so a crouching or seated person passes', () => {
+    expect(rejectNonVehicles([{ frame: frame(120, 400) }])).toHaveLength(0);
+    expect(rejectNonVehicles([{ frame: frame(200, 220) }])).toHaveLength(1);
+  });
+});
